@@ -798,3 +798,17 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 [data-theme="dark"] .tp-badge{filter:grayscale(1) contrast(1.1) drop-shadow(0 3px 5px rgba(255,255,255,.15))}
 .top-me{background:var(--text-main);color:var(--card-bg)}
 .top-tabs button.on{background:var(--text-main);color:var(--card-bg)}
+
+/* Рейтинг регіону: компактніші картки */
+.tp-row{gap:9px;margin-bottom:7px}
+.tp-num{flex-basis:50px;height:38px;border-radius:9px}
+.tp-num span{font-size:21px}
+.tp-row.p1 .tp-num{height:44px;flex-basis:56px}.tp-row.p1 .tp-num span{font-size:25px}
+.tp-row.px .tp-num{height:34px;flex-basis:46px}.tp-row.px .tp-num span{font-size:18px}
+.tp-body{padding-top:4px}
+.tp-nm{font-size:13px}
+.tp-line{margin:3px 0 2px;width:24px}
+.tp-st{font-size:10.5px}
+.tp-res{font-size:13px}
+.tp-badge{width:26px;height:26px}
+.tp-right{gap:2px}

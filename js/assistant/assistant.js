@@ -1741,7 +1741,7 @@ window.saveStore = function() {
         matches.sort((a, b) => b.price - a.price);
         let statPcs = 0, statSum = 0;
         matches.forEach(r => { const q = r.pcs != null ? r.pcs : Math.max(1, parseInt(r.qty, 10) || 1); statPcs += q; statSum += r.sum != null ? r.sum : (r.price || 0) * q; });
-        const statsHtml = `<span>📦 <b>${statPcs.toLocaleString('uk-UA')}</b> шт.</span><span>💰 <b>${Math.round(statSum).toLocaleString('uk-UA')}</b> грн.</span>`;
+        const statsHtml = `<span>📦 <b>${statPcs.toLocaleString('uk-UA')}</b> шт.</span>`;
 
         let html = matches.map(r => {
             let shortName = r.name.replace(/^(Телевізор|Ноутбук|Смартфон|Мобільний телефон|Планшет|Холодильник|Пральна машина|Мікрохвильова піч|Кавомашина|Пилосос)\s*/i, '');

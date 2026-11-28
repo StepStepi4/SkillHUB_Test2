@@ -97,6 +97,28 @@
         } catch (e) {}
     </script>
 
+    <script>
+        // Запобіжник чорного екрана: якщо застосунок не ініціалізувався за 7с - скидаємо швидкий старт/SW і один раз перезавантажуємо
+        (function () {
+            setTimeout(function () {
+                try {
+                    if (document.documentElement.classList.contains('theme-ready')) return;
+                    document.documentElement.classList.remove('fast-boot');
+                    document.documentElement.style.removeProperty('--loader-display');
+                    if (sessionStorage.getItem('skillhub_wd') === '1') return;
+                    sessionStorage.setItem('skillhub_wd', '1');
+                    var done = function () { location.reload(); };
+                    var p = [], base = new URL('./', location.href).pathname, rk = base.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'root';
+                    // тільки цей репозиторій (origin спільний з іншими застосунками)
+                    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) p.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.filter(function (x) { return new URL(x.scope).pathname === base; }).map(function (x) { return x.unregister(); })); }));
+                    if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('-' + rk + '-') !== -1; }).map(function (n) { return caches.delete(n); })); }));
+                    Promise.all(p).then(done, done);
+                } catch (e) {}
+            }, 7000);
+        })();
+    </script>
+    <link rel="preload" as="script" href="js/assistant/assistant.js">
+    <link rel="preload" as="script" href="js/academy/academy.js">
     <link rel="stylesheet" href="css/assistant.css">
     <link rel="stylesheet" href="css/richtext.css">
     <link rel="stylesheet" href="css/academy.css">
