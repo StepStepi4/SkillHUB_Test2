@@ -220,7 +220,7 @@
             return { value: 'категорій ' + (c.categories || []).length + ', послуг ' + svc + ', тарифів ' + (c.tariffs || []).length + ', резервів ' + (c.rezervyData || []).length + ', новин ' + (c.news || []).length, status: ok ? 'ok' : 'err' };
         });
         await step(rep, 'Локальний кеш каталогу', async () => {
-            const t = performance.now(); const raw = localStorage.getItem('skillhub_v7_catalog'); if (!raw) return { value: 'порожній', status: 'warn' };
+            const t = performance.now(); let raw = null; try { raw = await idbGet('skillhub_v7_catalog'); } catch (e) {} if (!raw) raw = localStorage.getItem('skillhub_v7_catalog'); if (!raw) return { value: 'порожній', status: 'warn' };
             JSON.parse(raw); return { value: kb(raw.length) + ', читання+розбір ' + Math.round(performance.now() - t) + ' мс', status: 'ok' };
         });
 
@@ -375,7 +375,7 @@
         await step(rep, 'Налаштування: тема', async () => {
             const tg = document.getElementById('themeToggle'), root = document.documentElement; if (!tg) return { value: 'перемикач не знайдено', status: 'err' };
             const was = root.getAttribute('data-theme') || 'light', wasLS = localStorage.getItem('theme');
-            tg.click(); await sleep(60); const now = root.getAttribute('data-theme'); tg.click(); await sleep(60);
+            tg.click(); await sleep(150); const now = root.getAttribute('data-theme'); tg.click(); await sleep(150);
             const back = root.getAttribute('data-theme') === was; if (wasLS !== null) localStorage.setItem('theme', wasLS);
             return { value: was + ' → ' + now + ' → ' + (back ? 'повернуто' : 'НЕ повернуто'), status: now !== was && back ? 'ok' : 'err' };
         });

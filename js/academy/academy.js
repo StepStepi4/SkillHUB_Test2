@@ -1518,20 +1518,23 @@
         const anyFact = g && GOAL_DEFS.some(d => g[d.key] && g[d.key].fact !== null && g[d.key].fact !== undefined && g[d.key].fact !== '');
         if (!g || (!user.goals && !anyFact)) { box.innerHTML = '<div class="goal-empty">Цілі ще не призначені</div>'; return; }
         const noGoals = !hasGoals(user);
-        let html = '<div class="goal-top">' + (noGoals ? 'Поточні показники' : 'Ціль / Факт') + '</div>';
+        const LBL = { pcs: 'Кількість (шт)', uah: 'Обіг (грн)', plan: 'Виконання (%)', eff: 'Ефект-ть (%)', share: 'Доля (%)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
+        const has = v => v !== null && v !== undefined && v !== '';
+        let html = '<div class="gl-list">';
         GOAL_DEFS.forEach(d => {
             const o = g[d.key] || {};
-            const done = (o.done === null || o.done === undefined) ? null : o.done;
-            const w = done === null ? 0 : Math.max(0, Math.min(100, done));
+            const label = LBL[d.key] || d.short;
+            if (noGoals || !has(o.goal)) {                                   // без цілі: лише поточний показник
+                html += `<div class="gl-row"><div class="gl-head"><span>${label}</span><b>${has(o.fact) ? fmtNum(o.fact) : '—'}</b></div></div>`;
+                return;
+            }
+            const done = (o.done === null || o.done === undefined) ? null : Number(o.done);
+            const w = done === null || isNaN(done) ? 0 : Math.max(0, Math.min(100, done));
             const isDone = done !== null && done >= 100;
-            const sub = (o.goal !== null && o.goal !== undefined)
-                ? `${fmtNum(o.goal)}${d.unit} / ${fmtNum(o.fact)}${d.unit}` : (o.fact !== null && o.fact !== undefined && o.fact !== '' ? `факт: ${fmtNum(o.fact)}${d.unit}` : 'ціль не задана');
-            const bub = done === null ? '' : `<div class="goal-bubble" style="left:${w}%">${fmtNum(done)}%</div>`;
-            html += `<div class="goal-row">
-                <div class="goal-head"><span>${d.short}</span><small class="${isDone ? 'goal-ok' : ''}">${sub}</small></div>
-                <div class="goal-slider">${bub}<div class="goal-line"><div class="goal-done" style="width:${w}%"></div></div></div>
-            </div>`;
+            html += `<div class="gl-row${isDone ? ' ok' : ''}"><div class="gl-head"><span>${label}</span><b>${has(o.fact) ? fmtNum(o.fact) : '—'} <small>/ ${fmtNum(o.goal)}</small></b></div>
+                <div class="gl-bar"><i style="width:${w}%"></i></div></div>`;
         });
+        html += '</div>';
         const dl = g.deadline && g.deadline.goal;
         if (dl) html += `<div class="goal-dl">Дедлайн цілей: ${fmtNum(dl)} дн.</div>`;
         box.innerHTML = html;

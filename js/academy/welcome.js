@@ -24,8 +24,8 @@
     }
     function factRows(u) {
         const g = (u && (u.goalsFact || u.goals)) || {};
-        return GOAL_DEFS.filter(d => g[d.key] && g[d.key].fact !== null && g[d.key].fact !== undefined && g[d.key].fact !== '')
-            .map(d => ({ label: d.short, unit: d.unit, fact: g[d.key].fact }));
+        const LBL = { pcs: 'Кількість (шт)', uah: 'Обіг (грн)', plan: 'Виконання (%)', eff: 'Ефект-ть (%)', share: 'Доля (%)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
+        return GOAL_DEFS.map(d => ({ label: LBL[d.key] || d.short, fact: g[d.key] ? g[d.key].fact : null }));
     }
     function deadlineText(u) {
         const ms = computeRemainingDeadlineMs(u);
@@ -75,7 +75,7 @@
         return '<div class="wl-sec">Зустрічі</div>' + part(tk, 'Сьогодні') + part(tm, 'Завтра');
     }
     function buildWelcome(u) {
-        const courses = courseRows(u), goals = goalRows(u), facts = goals.length ? [] : factRows(u), dl = deadlineText(u);
+        const courses = courseRows(u), goals = goalRows(u), dl = deadlineText(u);
         const first = extractFirstNameCapitalized(u);
         const hour = new Date().getHours();
         const hi = hour < 6 ? 'Доброї ночі' : hour < 12 ? 'Доброго ранку' : hour < 18 ? 'Доброго дня' : 'Доброго вечора';
@@ -90,8 +90,7 @@
         const goalsHtml = goals.length
             ? `<div class="wl-sec">Мої цілі</div><div class="wl-rings">${goals.map(g => ring(g.pct, g.label,
                 g.has ? `${fmtNum(g.fact)}${g.unit} з ${fmtNum(g.goal)}${g.unit}` : `ціль ${fmtNum(g.goal)}${g.unit}`, g.pct >= 100 ? 'ok' : (g.has && g.pct < 50 ? 'low' : ''))).join('')}</div>`
-            : (facts.length ? `<div class="wl-sec">Поточні показники</div><div class="wl-rings">${facts.map(f => `<div class="wl-ring fact"><div class="wl-ring-c"><span>${fmtNum(f.fact)}${f.unit}</span></div><div class="wl-ring-t"><b>${esc(f.label)}</b><small>факт</small></div></div>`).join('')}</div>`
-                : '<div class="wl-sec">Мої цілі</div><div class="wl-empty">Цілі ще не призначені.</div>');
+            : `<div class="wl-sec">Поточні показники</div><div class="gl-list wl-facts">${factRows(u).map(f => `<div class="gl-row"><div class="gl-head"><span>${esc(f.label)}</span><b>${f.fact === null || f.fact === undefined || f.fact === '' ? '—' : fmtNum(f.fact)}</b></div></div>`).join('')}</div>`;
 
         const sorted = courses.slice().sort((a, b) => (a.state === 'done') - (b.state === 'done') || (a.state === 'prog' ? 0 : 1) - (b.state === 'prog' ? 0 : 1));
         const coursesHtml = courses.length

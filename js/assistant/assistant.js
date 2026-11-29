@@ -1381,7 +1381,9 @@
     async function saveCache(dataStr) {
         let ok = false;
         try { await idbSet(CACHE_KEY, dataStr); ok = true; } catch (e) { console.warn('IDB save failed', e); }
-        try { localStorage.setItem(CACHE_KEY, dataStr); ok = true; } catch (e) { /* квота - ігноруємо, є IDB */ }
+        // 2 МБ у localStorage - синхронний запис, що вішає iOS: дублюємо лише якщо IndexedDB недоступна
+        if (ok) { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
+        else { try { localStorage.setItem(CACHE_KEY, dataStr); ok = true; } catch (e) { /* квота */ } }
         if (ok) {
             try { localStorage.setItem('skillhub_has_cache', '1'); } catch (e) {}
             purgeOldCatalogCache();
@@ -1400,13 +1402,12 @@
 
     // Читаємо: спочатку IDB, потім localStorage. Повертаємо ТІЛЬКИ валідний кеш.
     async function loadCache() {
-        let candidates = [];
-        try { const v = await idbGet(CACHE_KEY); if (v) candidates.push(v); } catch (e) {}
-        try { const v = localStorage.getItem(CACHE_KEY); if (v) candidates.push(v); } catch (e) {}
-        for (const str of candidates) {
+        const sources = [async () => await idbGet(CACHE_KEY), () => localStorage.getItem(CACHE_KEY)];
+        for (const get of sources) {
             try {
+                const str = await get(); if (!str) continue;
                 const parsed = JSON.parse(str);
-                if (isUsableDb(parsed)) return parsed;
+                if (isUsableDb(parsed)) { window.__catSig = str.length + ':' + str.slice(-64); return parsed; }
             } catch (e) {}
         }
         // Перший запуск після оновлення: беремо загальні дані зі старого кешу (без співробітників), щоб не було порожнього екрану
@@ -1514,8 +1515,12 @@
         if (!isUsableDb(newDb)) throw new Error("Сервер повернув порожні дані");
 
         // Кеш перезаписується ТІЛЬКИ після успішного отримання валідних даних
-        await saveCache(dataStr);
+        const sig = dataStr.length + ':' + dataStr.slice(-64);
+        const same = window.__catSig === sig && isUsableDb(db);
         lsSet('skillhub_last_daily_update', new Date().toDateString());
+        if (same) { setAppStatus('ok', 'Готовий до роботи'); return; }   // дані не змінились: без запису кешу й перемальовування
+        window.__catSig = sig;
+        await saveCache(dataStr);
 
         const savedVersion = lsGet(SEEN_VERSION_KEY);
         db = sanitizeDb(newDb);
