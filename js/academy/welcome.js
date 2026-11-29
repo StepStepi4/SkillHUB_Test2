@@ -25,7 +25,7 @@
     function factRows(u) {
         const g = (u && (u.goalsFact || u.goals)) || {};
         const LBL = { pcs: 'Кількість (шт)', uah: 'Обіг (грн)', plan: 'Виконання (%)', eff: 'Ефект-ть (%)', share: 'Доля (%)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
-        return GOAL_DEFS.map(d => ({ label: LBL[d.key] || d.short, fact: g[d.key] ? g[d.key].fact : null }));
+        return GOAL_DEFS.map(d => ({ key: d.key, label: LBL[d.key] || d.short, fact: g[d.key] ? g[d.key].fact : null }));
     }
     function deadlineText(u) {
         const ms = computeRemainingDeadlineMs(u);
@@ -89,8 +89,8 @@
 
         const goalsHtml = goals.length
             ? `<div class="wl-sec">Мої цілі</div><div class="wl-rings">${goals.map(g => ring(g.pct, g.label,
-                g.has ? `${fmtNum(g.fact)}${g.unit} з ${fmtNum(g.goal)}${g.unit}` : `ціль ${fmtNum(g.goal)}${g.unit}`, g.pct >= 100 ? 'ok' : (g.has && g.pct < 50 ? 'low' : ''))).join('')}</div>`
-            : `<div class="wl-sec">Поточні показники</div><div class="gl-list wl-facts">${factRows(u).map(f => `<div class="gl-row"><div class="gl-head"><span>${esc(f.label)}</span><b>${f.fact === null || f.fact === undefined || f.fact === '' ? '—' : fmtNum(f.fact)}</b></div></div>`).join('')}</div>`;
+                g.has ? `${fmtGoal(g.key, g.fact)} з ${fmtGoal(g.key, g.goal)}` : `ціль ${fmtGoal(g.key, g.goal)}`, g.pct >= 100 ? 'ok' : (g.has && g.pct < 50 ? 'low' : ''))).join('')}</div>`
+            : `<div class="wl-sec">Поточні показники</div><div class="gl-list wl-facts">${factRows(u).map(f => `<div class="gl-row"><div class="gl-head"><span>${esc(f.label)}</span><b>${fmtGoal(f.key, f.fact)}</b></div></div>`).join('')}</div>`;
 
         const sorted = courses.slice().sort((a, b) => (a.state === 'done') - (b.state === 'done') || (a.state === 'prog' ? 0 : 1) - (b.state === 'prog' ? 0 : 1));
         const coursesHtml = courses.length

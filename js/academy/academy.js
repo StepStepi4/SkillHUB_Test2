@@ -1074,7 +1074,7 @@
     }
 
     function switchToMyCabinet() {
-        windowViewingEmployee = null;
+        windowViewingEmployee = null; _keepTeamFilters = false;
         closeStatsModal(); closeAssignModal(); closeMeetModal();
 
         let user = eduDb.users.find(u => String(u.login).toLowerCase() === String(currentUser).toLowerCase());
@@ -1150,6 +1150,7 @@
         });
     }
 
+    let _keepTeamFilters = false;
     function openStatsModal() {
         if (windowUserRole !== 'owner' && windowUserRole !== 'manager' && windowUserRole !== 'seller') return;
         document.getElementById('btnMyEducation').classList.remove('active');
@@ -1158,24 +1159,27 @@
         
         document.getElementById('modalRoleScopeHint').innerText = windowUserRole === 'owner' ? 'Усі співробітники (Власник)' : (windowUserRole === 'seller' ? 'Колеги (пошук за ПІБ)' : 'Підпорядковані співробітники (Керівник)');
         
-        document.getElementById('empSearchInput').value = '';
-        document.getElementById('empSearchClearBtn').style.display = 'none';
-        document.getElementById('empSearchSuggestions').classList.remove('open');
-        
-        // Скидання фільтрів при відкритті
-        document.getElementById('f_assigned').checked = false;
-        document.getElementById('f_deadline').checked = false;
-        ['f_goals','f_done','f_goalsdone'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
-        document.getElementById('f_meet').checked = false;
-        resetFilters(true);
-        document.getElementById('filterActiveDot').style.display = 'none';
-        
+        if (!_keepTeamFilters) {
+            document.getElementById('empSearchInput').value = '';
+            document.getElementById('empSearchClearBtn').style.display = 'none';
+            document.getElementById('empSearchSuggestions').classList.remove('open');
+
+            // Скидання фільтрів при відкритті (але не при поверненні зі сторінки співробітника)
+            document.getElementById('f_assigned').checked = false;
+            document.getElementById('f_deadline').checked = false;
+            ['f_goals','f_done','f_goalsdone'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
+            document.getElementById('f_meet').checked = false;
+            resetFilters(true);
+            document.getElementById('filterActiveDot').style.display = 'none';
+        }
+        _keepTeamFilters = false;
+
         populateManagerFilter(); populateStoreFilter();
         const fp = document.getElementById('filterPanel');       // продавцю лишаємо лише вибір магазину
         if (fp) { const isS = windowUserRole === 'seller';
             fp.querySelectorAll('.fp-grid').forEach(g => g.style.display = isS ? 'none' : '');
             ['f_oral', 'f_manager'].forEach(id => { const el = document.getElementById(id); if (el && el.closest('.fp-field')) el.closest('.fp-field').style.display = isS ? 'none' : ''; }); }
-        renderStatsModalEmployees('');
+        renderStatsModalEmployees(String(document.getElementById('empSearchInput').value || '').trim().toLowerCase());
         document.getElementById('statsModalOverlay').classList.add('active');
         document.getElementById('statsModal').classList.add('active');
         academyScroll(true);
@@ -1343,7 +1347,7 @@
         let emp = eduDb.users.find(u => String(u.login).toLowerCase() === String(login).toLowerCase());
         if (!emp) return;
         
-        windowViewingEmployee = emp;
+        windowViewingEmployee = emp; _keepTeamFilters = true;
         closeStatsModal(); closeMeetModal();
         
         document.getElementById('btnMyEducation').classList.remove('active');
@@ -1506,6 +1510,11 @@
         const act = Object.keys(g).filter(k => k !== 'deadline' && g[k] && g[k].goal);
         return act.length > 0 && act.every(k => g[k].done !== null && g[k].done !== undefined && g[k].done >= 100);
     }
+    const GOAL_SUF = { pcs: ' шт.', uah: ' грн.', plan: '%', eff: '%', share: '%', smart: ' шт.', cards: ' шт.' };
+    function fmtGoal(key, v) {
+        if (v === null || v === undefined || v === '') return '—';
+        return fmtNum(v) + (GOAL_SUF[key] || '');
+    }
     function fmtNum(v) {
         if (v === null || v === undefined || v === '') return '—';
         return Number(v).toLocaleString('uk-UA', { maximumFractionDigits: 1 });
@@ -1525,13 +1534,13 @@
             const o = g[d.key] || {};
             const label = LBL[d.key] || d.short;
             if (noGoals || !has(o.goal)) {                                   // без цілі: лише поточний показник
-                html += `<div class="gl-row"><div class="gl-head"><span>${label}</span><b>${has(o.fact) ? fmtNum(o.fact) : '—'}</b></div></div>`;
+                html += `<div class="gl-row"><div class="gl-head"><span>${label}</span><b>${fmtGoal(d.key, o.fact)}</b></div></div>`;
                 return;
             }
             const done = (o.done === null || o.done === undefined) ? null : Number(o.done);
             const w = done === null || isNaN(done) ? 0 : Math.max(0, Math.min(100, done));
             const isDone = done !== null && done >= 100;
-            html += `<div class="gl-row${isDone ? ' ok' : ''}"><div class="gl-head"><span>${label}</span><b>${has(o.fact) ? fmtNum(o.fact) : '—'} <small>/ ${fmtNum(o.goal)}</small></b></div>
+            html += `<div class="gl-row${isDone ? ' ok' : ''}"><div class="gl-head"><span>${label}</span><b>${fmtGoal(d.key, o.fact)} <small>/ ${fmtGoal(d.key, o.goal)}</small></b></div>
                 <div class="gl-bar"><i style="width:${w}%"></i></div></div>`;
         });
         html += '</div>';
@@ -1561,7 +1570,7 @@
             const o = g[d.key] || {};
             const cur = (o.goal === null || o.goal === undefined) ? '' : String(o.goal);
             originalGoals[d.key] = cur; pendingGoals[d.key] = cur;
-            const fact = d.key === 'deadline' ? '' : `<div class="goal-fact">Факт: ${fmtNum(o.fact)}${d.unit}</div>`;
+            const fact = d.key === 'deadline' ? '' : `<div class="goal-fact">Факт: ${fmtGoal(d.key, o.fact)}</div>`;
             html += `<div class="goal-field"><label for="goal_${d.key}">${d.label}</label>
                 <input type="number" inputmode="decimal" id="goal_${d.key}" value="${cur}" min="0" step="any" oninput="onGoalInput('${d.key}', this.value)">${fact}</div>`;
         });
