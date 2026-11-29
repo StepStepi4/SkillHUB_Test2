@@ -98,7 +98,7 @@
     </script>
 
     <script>
-        // Запобіжник чорного екрана: якщо застосунок не ініціалізувався за 7с - скидаємо швидкий старт/SW і один раз перезавантажуємо
+        // Запобіжник чорного екрана: якщо застосунок не ініціалізувався за 25с - скидаємо швидкий старт/SW і один раз перезавантажуємо
         (function () {
             setTimeout(function () {
                 try {
@@ -114,7 +114,7 @@
                     if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('-' + rk + '-') !== -1; }).map(function (n) { return caches.delete(n); })); }));
                     Promise.all(p).then(done, done);
                 } catch (e) {}
-            }, 7000);
+            }, 25000);
         })();
     </script>
     <link rel="preload" as="script" href="js/assistant/assistant.js">
