@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-42702da9ae';
+const VERSION = 'v-9ca9a184cf';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -204,8 +204,9 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(SHELL_CACHE);
     const failed = [];
     // невеликими групами, щоб не перевантажувати мережу
-    for (let i = 0; i < SHELL.length; i += 8) {
-      await Promise.all(SHELL.slice(i, i + 8).map(async (url) => {
+    const coreList = SHELL.filter(CORE);          // блокуємо лише js/css/html/json/шрифти; картинки докачуються у фоні
+    for (let i = 0; i < coreList.length; i += 8) {
+      await Promise.all(coreList.slice(i, i + 8).map(async (url) => {
         const err = await putWithRetry(cache, url, 3);
         if (err) failed.push(url);
       }));
@@ -227,7 +228,7 @@ async function verifyShell() {
   for (const url of SHELL) { if (!(await cache.match(url))) missing.push(url); }
   let fixed = 0;
   if (missing.length && self.navigator.onLine !== false) {
-    await Promise.all(missing.map(async (url) => { if (!(await putWithRetry(cache, url, 2))) fixed++; }));
+    for (let i = 0; i < missing.length; i += 6) await Promise.all(missing.slice(i, i + 6).map(async (url) => { if (!(await putWithRetry(cache, url, 2))) fixed++; }));
   }
   return { version: VERSION, total: SHELL.length, missing: missing.length, fixed: fixed, left: missing.length - fixed };
 }
@@ -252,14 +253,8 @@ self.addEventListener('activate', (event) => {
     const upgrading = stale.length > 0;
     await Promise.all(stale.map((k) => caches.delete(k)));
     await self.clients.claim();
-    // Безшовне оновлення: відкриті вкладки/PWA зі старим кодом одразу перезавантажуються на нову версію (один раз, при активації)
-    if (upgrading) {
-      try {
-        const list = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => c.url.indexOf(SCOPE_URL.href) === 0);   // лише вікна цього застосунку
-        // НЕ чекаємо navigate: його запит іде в цей самий SW, а fetch-події чекають завершення activate -> взаємне блокування (чорний екран ~30-40 с)
-        list.forEach((c) => { try { c.navigate(c.url).catch(() => {}); } catch (e) {} });
-      } catch (e) {}
-    }
+    // Сторінка сама перезавантажується при поверненні в застосунок (controllerchange у assistant.js) - SW вікна не чіпає.
+    setTimeout(() => { verifyShell().catch(() => {}); }, 3000);   // картинки докачуються у фоні, не блокуючи запуск
   })());
 });
 
