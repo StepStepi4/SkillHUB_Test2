@@ -67,7 +67,7 @@
             if (PCT[k]) { r._g[k] = { fact: own[k].fact, goal: own[k].goal, done: own[k].done }; return; }
             const withGoal = rows.filter(x => x._g[k].goal !== null);
             let goal = own[k].goal !== null ? own[k].goal : (sumOf(withGoal.map(x => x._g[k].goal)) || null);
-            const ft = sumOf(withGoal.map(x => x._g[k].fact || 0)) || 0;
+            const ft = sumOf(facts) || 0;   // весь факт команди / сума цілей
             let done = own[k].done !== null ? own[k].done : (goal ? Math.round(((own[k].fact !== null ? own[k].fact : ft) / goal) * 1000) / 10 : null);
             r._g[k] = { fact, goal, done };
         });
@@ -114,7 +114,7 @@
             const f = col(k).map(o => o.fact).filter(v => v !== null);
             const gl = col(k).filter(o => o.goal !== null);
             const goal = PCT[k] ? null : sumOf(gl.map(o => o.goal)), gf = sumOf(gl.map(o => o.fact || 0)) || 0;
-            tot[k] = { fact: PCT[k] ? null : sumOf(f), goal: goal || null, done: goal ? Math.round(gf / goal * 1000) / 10 : null };
+            tot[k] = { fact: PCT[k] ? null : sumOf(f), goal: goal || null, done: goal ? Math.round(((sumOf(f) || 0) / goal) * 1000) / 10 : null };   // весь факт / сума цілей
         });
         // «Виконання» в підсумку - від плану/цілі (обіг факт / обіг ціль), а не середнє; Ефект-ть і Доля у підсумку не усереднюємо
         tot.plan.fact = tot.uah.done !== null ? tot.uah.done : (tot.pcs.done !== null ? tot.pcs.done : null);
