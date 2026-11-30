@@ -17,6 +17,7 @@
         });
     }
     function goalRows(u) {
+        if (u && ['owner', 'manager'].includes(detectRoleGroup(u.role))) return [];   // Керівник/Власник: показуємо лише факт
         const g = (u && u.goals) || {};
         return GOAL_DEFS.filter(d => g[d.key] && g[d.key].goal !== null && g[d.key].goal !== undefined && g[d.key].goal !== '')
             .map(d => { const o = g[d.key]; const done = (o.done === null || o.done === undefined || o.done === '') ? null : Number(o.done);
