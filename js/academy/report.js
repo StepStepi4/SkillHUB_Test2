@@ -99,7 +99,7 @@
         const T = (txt, x, y, font, color, al) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = al || 'left'; ctx.fillText(txt, x, y); };
 
         ctx.fillStyle = '#f2f4f8'; ctx.fillRect(0, 0, W, H);
-        const g = ctx.createLinearGradient(0, 0, W, TOP); g.addColorStop(0, '#0b1f3a'); g.addColorStop(1, edu ? '#4c1d95' : '#0f6b4a');
+        const g = ctx.createLinearGradient(0, 0, W, TOP); g.addColorStop(0, '#0b1f3a'); g.addColorStop(1, edu ? '#3b3a8f' : '#0f6b4a');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, TOP - 30);
         T(data.title, PAD, 44, '800 30px ' + FONT, '#ffffff');
         const now = new Date(), ds = now.toLocaleDateString('uk-UA', { day: '2-digit', month: 'long', year: 'numeric' }) + ', ' + now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
@@ -141,37 +141,48 @@
         COLS.forEach(c => { T(c.k === 'name' ? data.first : c.t, c.a === 'l' ? x + 12 : x + c.w / 2, y + HH / 2, '700 13px ' + FONT, '#fff', c.a === 'l' ? 'left' : 'center'); x += c.w; });
         y += HH;
 
-        // клітинка цілі: main - факт (stat) або % виконання (edu); sub - ціль / факт із цілі
+        // колір за виконанням: зелений - виконано, червоний - нуль, бурштиновий - у процесі
+        const stat = (pct, dark) => pct >= 100 ? (dark ? '#4ade80' : '#15803d') : (!pct || pct <= 0) ? (dark ? '#f87171' : '#dc2626') : (dark ? '#fbbf24' : '#b45309');
+        const ink = dark => dark ? '#ffffff' : '#111827', mute = dark => dark ? '#cbd5e1' : '#7b8497';
+        // клітинка показника: стат. - великий ФАКТ + дрібно «ціль»; навчання - великий % виконання + дрібно «факт / ціль»
         const goalCell = (c, o, cx0, y0, dark) => {
-            const cx = cx0 + c.w / 2, mid = y0 + RH / 2;
-            const hasGoal = o.goal !== null;
-            if (c.m === 'gd') {                                   // навчання: ціль і виконання
-                if (hasGoal && o.done !== null) { const t = tint(o.done); ctx.fillStyle = dark ? 'rgba(255,255,255,.14)' : t[0]; rr(ctx, cx0 + 5, y0 + 5, c.w - 10, RH - 10, 8); ctx.fill(); T(fmt(o.done) + '%', cx, mid - 8, '800 14px ' + FONT, dark ? '#fff' : t[1], 'center'); T(fmtU(c.k, o.fact) + ' / ' + fmtU(c.k, o.goal), cx, mid + 11, '600 10px ' + FONT, dark ? '#e5e7eb' : t[1], 'center'); }
-                else T('—', cx, mid, '600 14px ' + FONT, dark ? '#cbd5e1' : '#b0b7c6', 'center');
+            const cx = cx0 + c.w / 2, mid = y0 + RH / 2, hasGoal = o.goal !== null;
+            const d = hasGoal ? (o.done !== null ? o.done : (o.goal ? (o.fact || 0) / o.goal * 100 : 0)) : null;
+            if (c.m === 'gd') {
+                if (!hasGoal) { T('—', cx, mid, '600 14px ' + FONT, mute(dark), 'center'); return; }
+                T(fmt(d) + '%', cx, mid - 8, '800 15px ' + FONT, stat(d, dark), 'center');
+                T(fmtU(c.k, o.fact) + ' з ' + fmtU(c.k, o.goal), cx, mid + 11, '500 10.5px ' + FONT, mute(dark), 'center');
                 return;
             }
-            // статистика: факт, під ним ціль (якщо встановлена)
-            if (hasGoal) { const d = o.done !== null ? o.done : (o.fact !== null && o.goal ? o.fact / o.goal * 100 : 0), t = tint(d); ctx.fillStyle = dark ? 'rgba(255,255,255,.14)' : t[0]; rr(ctx, cx0 + 5, y0 + 5, c.w - 10, RH - 10, 8); ctx.fill(); T(fmtU(c.k, o.fact), cx, mid - 8, '800 14px ' + FONT, dark ? '#fff' : t[1], 'center'); T('ціль ' + fmtU(c.k, o.goal), cx, mid + 11, '600 10.5px ' + FONT, dark ? '#e5e7eb' : t[1], 'center'); }
-            else T(fmtU(c.k, o.fact), cx, mid, o.fact === null ? '600 14px ' + FONT : '700 14px ' + FONT, o.fact === null ? (dark ? '#cbd5e1' : '#b0b7c6') : (dark ? '#fff' : '#1f2a44'), 'center');
+            if (o.fact === null) { T('—', cx, mid, '600 14px ' + FONT, mute(dark), 'center'); return; }
+            if (!hasGoal) { T(fmtU(c.k, o.fact), cx, mid, '700 14px ' + FONT, ink(dark), 'center'); return; }
+            T(fmtU(c.k, o.fact), cx, mid - 8, '800 15px ' + FONT, stat(d, dark), 'center');
+            T('ціль ' + fmtU(c.k, o.goal), cx, mid + 11, '500 10.5px ' + FONT, mute(dark), 'center');
         };
         const rowDraw = (r, y0, dark) => {
             let cx0 = PAD;
             COLS.forEach(c => {
                 const mid = y0 + RH / 2;
                 if (c.g) goalCell(c, r._g[c.k], cx0, y0, dark);
-                else if (c.k === 'courses') { const full = r._m.totalAssigned > 0 && r._m.completed === r._m.totalAssigned; T(r.courses, cx0 + c.w / 2, mid, '800 14px ' + FONT, dark ? '#fff' : (full ? '#16a34a' : '#1f2a44'), 'center'); }
+                else if (c.k === 'courses') {
+                    const ta = r._m.totalAssigned, tc = r._m.completed, pc = ta ? Math.round(tc / ta * 100) : null;
+                    if (!ta) T('—', cx0 + c.w / 2, mid, '600 14px ' + FONT, mute(dark), 'center');
+                    else { T(tc + ' / ' + ta, cx0 + c.w / 2, mid - 8, '800 15px ' + FONT, stat(pc, dark), 'center'); T(pc + '%', cx0 + c.w / 2, mid + 11, '500 10.5px ' + FONT, mute(dark), 'center'); }
+                }
                 else if (c.a === 'l') { const f = (c.k === 'name' ? '700 14px ' : '600 13px ') + FONT; ctx.font = f; T(fit(ctx, r[c.k], c.w - 20), cx0 + 12, mid, f, dark ? '#fff' : (c.k === 'name' ? '#0b1f3a' : '#5b6579')); }
                 else T(r[c.k], cx0 + c.w / 2, mid, '600 14px ' + FONT, dark ? '#fff' : (c.k === 'n' ? '#9aa3b5' : '#1f2a44'), 'center');
                 cx0 += c.w;
             });
         };
-        rows.forEach((r, i) => { ctx.fillStyle = i % 2 ? '#f7f9fc' : '#ffffff'; ctx.fillRect(PAD, y, tw, RH); ctx.fillStyle = '#e6eaf2'; ctx.fillRect(PAD, y + RH - 1, tw, 1); rowDraw(r, y, false); y += RH; });
+        rows.forEach((r, i) => { ctx.fillStyle = i % 2 ? '#e9edf5' : '#ffffff'; ctx.fillRect(PAD, y, tw, RH); ctx.fillStyle = '#c9d1e0'; ctx.fillRect(PAD, y + RH - 1, tw, 1); rowDraw(r, y, false); y += RH; });
+        ctx.strokeStyle = '#c9d1e0'; ctx.lineWidth = 1; rr(ctx, PAD + .5, TOP + KPIH - 18 + HH, tw - 1, rows.length * RH, 0); ctx.stroke();
         // підсумок
         ctx.fillStyle = '#0b1f3a'; rr(ctx, PAD, y + 6, tw, RH, 10); ctx.fill();
-        rowDraw({ n: '', name: data.kids ? 'Разом по всіх' : 'Разом', store: '', courses: ta ? tc + '/' + ta : '—', avg: '', attempts: at ? String(at) : '—', time: tm ? dur(tm) : '—', _m: { totalAssigned: 0, completed: 0 }, _g: tot }, y + 6, true);
+        rowDraw({ n: '', name: data.kids ? 'Разом по всіх' : 'Разом', store: '', courses: ta ? tc + '/' + ta : '—', avg: '', attempts: at ? String(at) : '—', time: tm ? dur(tm) : '—', _m: { totalAssigned: ta, completed: tc }, _g: tot }, y + 6, true);
         y += RH + 6;
         let lx = PAD; y += 24;
-        [['#dcfce7', 'ціль виконана'], ['#fef3c7', 'від 50% цілі'], ['#fee2e2', 'менше 50% цілі']].forEach(l => { ctx.fillStyle = l[0]; rr(ctx, lx, y - 8, 16, 16, 4); ctx.fill(); T(l[1], lx + 24, y, '600 12px ' + FONT, '#5b6579'); lx += 150; });
+        [['#15803d', 'виконано (100%)'], ['#b45309', 'у процесі'], ['#dc2626', 'немає результату (0)']].forEach(l => { ctx.fillStyle = l[0]; ctx.beginPath(); ctx.arc(lx + 6, y, 6, 0, 7); ctx.fill(); T(l[1], lx + 20, y, '600 12px ' + FONT, '#5b6579'); lx += 190; });
+        T(edu ? 'Великий % - виконання цілі, дрібно: факт з цілі' : 'Великі цифри - факт, дрібно: ціль', lx + 20, y, '500 12px ' + FONT, '#7b8497');
         T('SkillHUB Academy', W - PAD, y, '700 12px ' + FONT, '#9aa3b5', 'right');
         return cv;
     }
