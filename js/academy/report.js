@@ -64,13 +64,14 @@
         GK.forEach(k => {
             const facts = rows.map(x => x._g[k].fact).filter(v => v !== null);
             let fact = own[k].fact !== null ? own[k].fact : (PCT[k] ? avgOf(facts) : sumOf(facts));
-            if (PCT[k]) { r._g[k] = { fact, goal: own[k].goal, done: own[k].done }; return; }
+            if (PCT[k]) { r._g[k] = { fact: own[k].fact, goal: own[k].goal, done: own[k].done }; return; }
             const withGoal = rows.filter(x => x._g[k].goal !== null);
             let goal = own[k].goal !== null ? own[k].goal : (sumOf(withGoal.map(x => x._g[k].goal)) || null);
             const ft = sumOf(withGoal.map(x => x._g[k].fact || 0)) || 0;
             let done = own[k].done !== null ? own[k].done : (goal ? Math.round(((own[k].fact !== null ? own[k].fact : ft) / goal) * 1000) / 10 : null);
             r._g[k] = { fact, goal, done };
         });
+        if (r._g.plan.fact === null) { const u = r._g.uah, p = r._g.pcs; r._g.plan.fact = u.done !== null ? u.done : (p.done !== null ? p.done : null); }   // виконання від плану, не середнє
         return r;
     }
     // mode: 'all' (лише Власник) або login керівника; type: 'stat' | 'edu'
@@ -113,8 +114,10 @@
             const f = col(k).map(o => o.fact).filter(v => v !== null);
             const gl = col(k).filter(o => o.goal !== null);
             const goal = PCT[k] ? null : sumOf(gl.map(o => o.goal)), gf = sumOf(gl.map(o => o.fact || 0)) || 0;
-            tot[k] = { fact: PCT[k] ? avgOf(f) : sumOf(f), goal: goal || null, done: goal ? Math.round(gf / goal * 1000) / 10 : null };
+            tot[k] = { fact: PCT[k] ? null : sumOf(f), goal: goal || null, done: goal ? Math.round(gf / goal * 1000) / 10 : null };
         });
+        // «Виконання» в підсумку - від плану/цілі (обіг факт / обіг ціль), а не середнє; Ефект-ть і Доля у підсумку не усереднюємо
+        tot.plan.fact = tot.uah.done !== null ? tot.uah.done : (tot.pcs.done !== null ? tot.pcs.done : null);
         const ta = sumOf(rows.map(r => r._m.totalAssigned)) || 0, tc = sumOf(rows.map(r => r._m.completed)) || 0, at = sumOf(rows.map(r => r._m.attempts)) || 0, tm = sumOf(rows.map(r => r._m.time)) || 0;
         let withG = 0, gDone = 0; rows.forEach(r => { const ks = GK.filter(k => r._g[k].goal !== null); if (ks.length) { withG++; if (ks.every(k => (r._g[k].done || 0) >= 100)) gDone++; } });
         const kpis = edu ? [
@@ -124,7 +127,7 @@
         ] : [
             ['Кількість, шт.', fmt(tot.pcs.fact), tot.pcs.done !== null ? fmt(tot.pcs.done) + '%' : ''],
             ['Обіг, грн.', fmt(tot.uah.fact), tot.uah.done !== null ? fmt(tot.uah.done) + '%' : ''],
-            ['Виконання, сер.', fmtU('plan', tot.plan.fact), ''], ['Ефект-ть, сер.', fmtU('eff', tot.eff.fact), '']
+            ['Виконання плану', fmtU('plan', tot.plan.fact), ''], ['Smart, шт.', fmtU('smart', tot.smart.fact), '']
         ];
         const kw = (tw - 3 * 14) / 4;
         kpis.forEach((k, i) => {
