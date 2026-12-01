@@ -2663,46 +2663,33 @@ window.saveStore = function() {
     }
 
     function buildCompareTable(sA, sB, descA, descB) {
-        let listA = extractFeaturesList(descA); let listB = extractFeaturesList(descB);
-
-        if (listA.length === 0 && listB.length === 0) {
-            let html = `<div style="overflow-x:auto; border-radius:12px; border:1px solid var(--border);"><table style="width:100%; border-collapse:collapse; font-size:13px; background:var(--card-bg);"><thead><tr>`;
-            [sA, sB].forEach(s => {
-                let brandLabel = s.brand || (s.cls === 'brand-ekta' ? 'ЕКТА' : (s.cls === 'brand-support' ? 'SUPPORT' : (s.cls === 'brand-epz' ? 'Ліцензійне ПЗ' : 'СЕРВІС')));
-                html += `<th style="padding:16px; border-bottom:1px solid var(--border); width:50%; vertical-align:top; color:var(--text-main);"><div class="sc-brand ${s.cls}" style="margin-bottom:8px; display:inline-block;">${brandLabel}</div><div style="font-size:12px; font-weight:600; margin-bottom:8px;">${s.title}</div><div style="color:var(--primary);">${s.label || s.priceText}</div></th>`;
-            });
-            html += `</tr></thead><tbody><tr><td style="padding:16px; border-right:1px solid var(--border);">${descA || 'Опис відсутній'}</td><td style="padding:16px;">${descB || 'Опис відсутній'}</td></tr></tbody></table></div>`; return html;
+        const brandOf = s => s.brand || (s.cls === 'brand-ekta' ? 'ЕКТА' : (s.cls === 'brand-support' ? 'SUPPORT' : (s.cls === 'brand-epz' ? 'Ліцензійне ПЗ' : 'СЕРВІС')));
+        const head = [sA, sB].map(s => `<div class="cmp-h"><div class="sc-brand ${s.cls}">${brandOf(s)}</div><div class="cmp-t">${s.title}</div></div>`).join('');
+        const price = [sA, sB].map(s => `<div class="cmp-p">${s.label || s.priceText || '—'}</div>`).join('');
+        let html = `<div class="cmp-wrap"><div class="cmp-grid cmp-top">${head}</div><div class="cmp-grid cmp-price">${price}</div>`;
+        let listA = extractFeaturesList(descA), listB = extractFeaturesList(descB);
+        if (!listA.length && !listB.length) {
+            html += `<div class="cmp-grid cmp-body"><div class="cmp-c">${descA || 'Опис відсутній'}</div><div class="cmp-c">${descB || 'Опис відсутній'}</div></div></div>`;
+            return html;
         }
-
-        let common = []; let diffA = []; let diffB = [...listB];
-        listA.forEach(featA => {
-            let normA = featA.toLowerCase(); let idxB = diffB.findIndex(featB => featB.toLowerCase() === normA);
-            if (idxB !== -1) { common.push({a: featA, b: diffB[idxB]}); diffB.splice(idxB, 1); } else diffA.push(featA);
+        let common = [], diffA = [], diffB = [...listB];
+        listA.forEach(fa => {
+            let i = diffB.findIndex(fb => fb.toLowerCase() === fa.toLowerCase());
+            if (i !== -1) { common.push(fa); diffB.splice(i, 1); } else diffA.push(fa);
         });
-
-        let html = `<div style="font-size: 11px; color: var(--text-muted); font-weight: 700; margin-bottom: 12px; text-align: center; text-transform: uppercase;">Властивості (унікальні позначені ⭐️)</div>`;
-        html += `<div class="compare-wrapper"><table class="compare-table"><thead><tr>`;
-        [sA, sB].forEach(s => {
-            let brandLabel = s.brand || (s.cls === 'brand-ekta' ? 'ЕКТА' : (s.cls === 'brand-support' ? 'SUPPORT' : (s.cls === 'brand-epz' ? 'Ліцензійне ПЗ' : 'СЕРВІС')));
-            html += `<th style="padding:16px; border-bottom:1px solid var(--border); width:50%; vertical-align:top; color:var(--text-main);"><div class="sc-brand ${s.cls}" style="margin-bottom:8px; display:inline-block;">${brandLabel}</div><div style="font-size:12px; font-weight:600; margin-bottom:8px;">${s.title}</div><div style="color:var(--primary); font-size:16px;">${s.label || s.priceText}</div></th>`;
-        });
-        html += `</tr></thead><tbody>`;
-
-        if (common.length > 0) {
-            html += `<tr><td colspan="2" style="background:var(--input-bg); font-weight:700; font-size:11px; color:var(--text-muted); text-transform:uppercase; padding:10px 16px;">Спільні властивості</td></tr>`;
-            common.forEach(pair => { html += `<tr><td style="padding:12px 16px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); color:var(--text-muted);">${pair.a}</td><td style="padding:12px 16px; border-bottom:1px solid var(--border); color:var(--text-muted);">${pair.b}</td></tr>`; });
+        if (common.length) {
+            html += `<div class="cmp-sec">Спільні властивості</div>`;
+            common.forEach(t => { html += `<div class="cmp-grid cmp-row"><div class="cmp-c cmp-same"><i>✓</i><span>${t}</span></div><div class="cmp-c cmp-same"><i>✓</i><span>${t}</span></div></div>`; });
         }
-
-        if (diffA.length > 0 || diffB.length > 0) {
-            html += `<tr><td colspan="2" style="background:var(--input-bg); font-weight:700; font-size:11px; color:var(--text-main); text-transform:uppercase; padding:10px 16px;">Відмінності</td></tr>`;
-            let maxDiff = Math.max(diffA.length, diffB.length);
-            for (let i = 0; i < maxDiff; i++) {
-                let valA = diffA[i] ? `<span style="color:#fbbf24; margin-right:6px;">●</span>${diffA[i]}` : `<span style="color:var(--border)">-</span>`;
-                let valB = diffB[i] ? `<span style="color:#fbbf24; margin-right:6px;">●</span>${diffB[i]}` : `<span style="color:var(--border)">-</span>`;
-                html += `<tr><td style="padding:12px 16px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); font-weight:600;">${valA}</td><td style="padding:12px 16px; border-bottom:1px solid var(--border); font-weight:600;">${valB}</td></tr>`;
+        if (diffA.length || diffB.length) {
+            html += `<div class="cmp-sec">Відмінності</div>`;
+            const n = Math.max(diffA.length, diffB.length);
+            for (let i = 0; i < n; i++) {
+                const cell = t => t ? `<div class="cmp-c cmp-diff"><i>●</i><span>${t}</span></div>` : `<div class="cmp-c cmp-none">—</div>`;
+                html += `<div class="cmp-grid cmp-row">${cell(diffA[i])}${cell(diffB[i])}</div>`;
             }
         }
-        html += `</tbody></table></div>`; return html;
+        return html + `</div>`;
     }
 
     window.handleExecuteCompare = function() { if (isModalCompareMode) window.executeModalCompare(); else window.executeCompare(); }
@@ -2868,16 +2855,12 @@ window.saveStore = function() {
                 if (item.isUnavailable) {
                     if (!seenUnavailable.has(pUpper) && item.displayProv) {
                         seenUnavailable.add(pUpper);
-                        resultsHTML += `<div class="service-card" style="opacity:0.6; cursor:default;"><div class="sc-header"><div class="sc-brand ${cls}" style="margin-bottom:0;">${item.displayProv}</div></div><div style="font-size:14px; font-weight:600;">Монтаж у цьому місті відсутній</div></div>`;
+                        resultsHTML += `<div class="service-card" style="opacity:0.6; cursor:default;"><div class="sc-header"><div class="sc-brand ${cls}" style="margin-bottom:0;">${item.displayProv}</div></div><div style="font-size:14px; font-weight:700; color:#dc2626; display:flex; align-items:center; gap:8px;"><span style="display:inline-flex; width:20px; height:20px; border-radius:50%; background:#fee2e2; color:#dc2626; align-items:center; justify-content:center; font-size:12px; font-weight:800;">✕</span>Монтаж у цьому місті неможливий</div></div>`;
                     }
                 } else {
                      let text = item.availability; let availLower = String(text).toLowerCase(); let displayText = text;
                      if (availLower === "так" || availLower === "+") displayText = "В межах міста";
-                     let col = "var(--primary)";
-                     if (availLower.includes("тільки місто") || availLower.includes("до 20 км")) col = "var(--danger)";
-                     else if (availLower.includes("передмістя") || availLower.includes("платно")) col = "#f59e0b";
-
-                     let extraInfoHTML = `<div style="font-size:11px; font-weight:600; color:${col}; margin-top: 6px;">📍 ${displayText}</div>`;
+                     let extraInfoHTML = `<div style="font-size:12px; font-weight:700; color:#059669; margin-top:8px; display:flex; align-items:center; gap:8px;"><span style="display:inline-flex; width:20px; height:20px; border-radius:50%; background:#d1fae5; color:#059669; align-items:center; justify-content:center; font-size:12px; font-weight:800;">✓</span>Монтаж можливий · ${displayText}</div>`;
                      obj.availabilityHTML = extraInfoHTML;
                      resultsHTML += generateServiceCardHTML(obj, true, false);
                 }

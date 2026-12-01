@@ -815,3 +815,21 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 .mr-seg button{flex:1;padding:9px;border-radius:10px;border:1.5px solid var(--border);background:var(--card-bg);color:var(--text-main);font:700 14px Inter,sans-serif;cursor:pointer}
 .mr-seg button.on{background:var(--text-main);color:var(--card-bg);border-color:var(--text-main)}
 .mr-sel{margin:0 16px 10px;width:calc(100% - 32px);padding:11px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--input-bg);color:var(--text-main);font:600 14px Inter,sans-serif}
+
+/* ===== Бліц за тиждень: акуратна діаграма ===== */
+.bw-card{border-radius:14px;padding:14px 14px 12px}
+.bw-head{margin-bottom:12px}
+.bw-head b{font-size:14px;letter-spacing:.03em;text-transform:uppercase}
+.bw-bars{gap:6px;align-items:stretch}
+.bw-col{position:relative;height:92px;border:0;border-bottom:1.5px solid var(--text-main);border-radius:0;padding:0 14%;box-sizing:border-box;align-items:flex-end;
+  background:repeating-linear-gradient(to top,transparent 0 22px,rgba(128,128,128,.22) 22px 23px)}
+.bw-col::after{content:"";position:absolute;left:0;right:0;bottom:80%;border-top:1px dashed var(--text-main);opacity:.55;pointer-events:none}
+.bw-col i,.bw-col i.ok,.bw-col i.perf,.bw-col i.low{position:relative;border-radius:3px 3px 0 0;box-shadow:none;opacity:1;min-height:0}
+.bw-col i{background:var(--text-main);opacity:.35}
+.bw-col i.ok{background:var(--text-main);opacity:.7}
+.bw-col i.perf{background:var(--text-main);opacity:1}
+.bw-col i.low{background:repeating-linear-gradient(135deg,var(--text-main) 0 3px,transparent 3px 6px);opacity:.8;outline:1px solid var(--text-main);outline-offset:-1px}
+.bw-day.future .bw-col{border-bottom-style:dashed;opacity:.4}
+.bw-day.today .bw-col{border-width:0 0 3px 0}
+.bw-day em{font-size:11px;font-weight:800;margin-top:6px}
+.bw-sum>div{border-radius:8px}

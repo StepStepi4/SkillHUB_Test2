@@ -124,7 +124,10 @@
         const tw = COLS.reduce((a, c) => a + c.w, 0), W = tw + PAD * 2;
         const tilesH = TH * 2 + TG, tableY = HB - 22 + tilesH + 22;
         const H = tableY + HH + rows.length * RH + RH + 8 + 56 + PAD;
-        let sc = Math.min(4, Math.sqrt(16.2e6 / (W * H))); if (sc < 0.8) sc = 0.8;   // максимальна чіткість (ліміт полотна iOS ≈16.7 Мп)
+        // Масштаб: цільова ширина ≈2200 px (чітко на екрані й у месенджері, PNG невеликий); безпечні для iOS межі полотна:
+        // площа ≤ 11 Мп, жодна сторона ≤ 12000 px (інакше Safari мовчки обрізає/псує знизу). Нижче 1× не опускаємось без потреби.
+        let sc = Math.min(3, 2200 / W);
+        sc = Math.min(sc, Math.sqrt(11e6 / (W * H)), 12000 / H, 12000 / W); if (sc < 0.5) sc = 0.5;
         const cv = document.createElement('canvas'); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
         const ctx = cv.getContext('2d'); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.textBaseline = 'middle';
         const T = (txt, x, y, font, color, al) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = al || 'left'; ctx.fillText(txt, x, y); };
