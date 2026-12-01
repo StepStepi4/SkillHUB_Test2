@@ -1,5 +1,8 @@
 /* ============================================================
-   Звіт керівника: таблиця по закріплених співробітниках -> PNG у буфер обміну.
+   Звіти Керівника / Власника: таблиця -> PNG у буфер обміну.
+   Два види: «Статистика» (план/факт показників) і «Навчання» (курси + цілі).
+   Власник: «Розгорнутий» (керівники + їхні співробітники) або «Стислий» (лише керівники).
+   Керівник: лише «Розгорнутий» (його співробітники).
    Нічого не зберігається: картинка живе лише в пам'яті, після копіювання/закриття стирається.
    Малюємо Canvas напряму (без сторонніх бібліотек, працює офлайн).
    ============================================================ */
@@ -9,31 +12,37 @@
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const FONT = 'Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     const SUF = { pcs: ' шт.', uah: ' грн.', plan: '%', eff: '%', share: '%', smart: ' шт.', cards: ' шт.' };
-    const G = k => ({ k, g: 1 });
-    const COLS_STAT = [
-        { k: 'n', t: '№', w: 40, a: 'c' }, { k: 'name', t: 'Співробітник', w: 230, a: 'l' }, { k: 'store', t: 'Магазин', w: 220, a: 'l' },
-        { k: 'pcs', t: 'Кількість', w: 130, a: 'c', g: 1, m: 'gf' }, { k: 'uah', t: 'Обіг', w: 160, a: 'c', g: 1, m: 'gf' },
-        { k: 'plan', t: 'Виконання', w: 120, a: 'c', g: 1, m: 'gf' }, { k: 'eff', t: 'Ефект-ть', w: 110, a: 'c', g: 1, m: 'gf' },
-        { k: 'share', t: 'Доля', w: 100, a: 'c', g: 1, m: 'gf' }, { k: 'smart', t: 'Smart', w: 100, a: 'c', g: 1, m: 'gf' }, { k: 'cards', t: 'Картки', w: 104, a: 'c', g: 1, m: 'gf' }
+    const GK = ['pcs', 'uah', 'plan', 'eff', 'share', 'smart', 'cards'];
+
+    // ---- колонки ----
+    const C_N = { k: 'n', t: '№', w: 40, a: 'c' }, C_NAME = { k: 'name', t: 'Співробітник', w: 235, a: 'l' }, C_STORE = { k: 'store', t: 'Магазин', w: 170, a: 'l' };
+    const C_GOALS = [
+        { k: 'pcs', t: 'Послуги [шт]', w: 150, a: 'c', m: 'gf' },
+        { k: 'uah', t: 'Послуги [грн]', w: 150, a: 'c', m: 'fact' },
+        { k: 'planv', t: 'План', w: 140, a: 'c', m: 'planv' },
+        { k: 'exec', t: 'Виконання плану', w: 170, a: 'c', m: 'exec' },
+        { k: 'eff', t: 'Ефект-ть', w: 140, a: 'c', m: 'gf' },
+        { k: 'share', t: 'Доля', w: 140, a: 'c', m: 'gf' },
+        { k: 'smart', t: 'Smart', w: 130, a: 'c', m: 'gf' },
+        { k: 'cards', t: 'Картки', w: 130, a: 'c', m: 'gf' }
     ];
-    const COLS_EDU = [
-        { k: 'n', t: '№', w: 40, a: 'c' }, { k: 'name', t: 'Співробітник', w: 220, a: 'l' }, { k: 'store', t: 'Магазин', w: 190, a: 'l' },
-        { k: 'courses', t: 'Курси', w: 84, a: 'c' }, { k: 'avg', t: 'Сер. бал', w: 80, a: 'c' }, { k: 'attempts', t: 'Спроб', w: 74, a: 'c' }, { k: 'time', t: 'Час', w: 96, a: 'c' },
-        { k: 'pcs', t: 'Кількість', w: 118, a: 'c', g: 1, m: 'gd' }, { k: 'uah', t: 'Обіг', w: 164, a: 'c', g: 1, m: 'gd' },
-        { k: 'plan', t: 'Виконання', w: 108, a: 'c', g: 1, m: 'gd' }, { k: 'eff', t: 'Ефект-ть', w: 100, a: 'c', g: 1, m: 'gd' },
-        { k: 'share', t: 'Доля', w: 88, a: 'c', g: 1, m: 'gd' }, { k: 'smart', t: 'Smart', w: 90, a: 'c', g: 1, m: 'gd' }, { k: 'cards', t: 'Картки', w: 94, a: 'c', g: 1, m: 'gd' }
-    ];
-    const GK = ['pcs', 'uah', 'plan', 'eff', 'share', 'smart', 'cards'], PCT = { plan: 1, eff: 1, share: 1 };
+    const COLS_STAT = [C_N, C_NAME, C_STORE].concat(C_GOALS);
+    const COLS_EDU = [C_N, C_NAME, C_STORE,
+        { k: 'courses', t: 'Призначені / Виконані курси', w: 190, a: 'c', m: 'courses' },
+        { k: 'avg', t: 'Сер. бал', w: 80, a: 'c' }, { k: 'attempts', t: 'Спроб', w: 74, a: 'c' }, { k: 'time', t: 'Час', w: 96, a: 'c' }
+    ].concat(C_GOALS);
     let _canvas = null, _url = null;
 
-    const num = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? null : n; };
+    // ---- допоміжні ----
+    const num = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/[\s ]/g, '').replace('%', '').replace(',', '.')); return isNaN(n) ? null : n; };
     const fmt = n => n === null || n === undefined ? '—' : n.toLocaleString('uk-UA', { maximumFractionDigits: 1 });
     const fmtU = (k, n) => n === null || n === undefined ? '—' : fmt(n) + (SUF[k] || '');
-    const goalOf = (u, k) => { const o = (u.goalsFact && u.goalsFact[k]) || (u.goals && u.goals[k]) || {}; const g = (u.goals && u.goals[k]) || {}; return { fact: num(o.fact), goal: num(g.goal), done: num(g.done) }; };
     const low = v => String(v || '').toLowerCase().trim();
-    const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    const sumOf = a => a.length ? a.reduce((x, y) => x + y, 0) : null;
+    const sumOf = a => { const x = a.filter(v => v !== null && v !== undefined); return x.length ? x.reduce((p, q) => p + q, 0) : null; };
+    const avgOf = a => { const x = a.filter(v => v !== null && v !== undefined); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
     const dur = sec => (typeof formatTimeSeconds === 'function') ? formatTimeSeconds(sec) : Math.round(sec / 60) + ' хв';
+    const goalOf = (u, k) => { const f = (u.goalsFact && u.goalsFact[k]) || (u.goals && u.goals[k]) || {}, g = (u.goals && u.goals[k]) || {}; return { fact: num(f.fact), goal: num(g.goal) }; };
+    const planPct = r => (r.g.uah.goal > 0 && r.g.uah.fact !== null) ? Math.round(r.g.uah.fact / r.g.uah.goal * 1000) / 10 : null;   // Факт / План
 
     // команда керівника; у Білокуренка рахуємо лише Продавців та Інфо з видачею
     function teamOf(mgr) {
@@ -49,155 +58,171 @@
     }
     function managers() { return eduDb.users.filter(u => u.name && detectRoleGroup(u.role) === 'manager').sort((a, b) => String(a.name).localeCompare(String(b.name), 'uk')); }
 
-    function userRow(u, i) {
-        const m = computeUserMetrics(u);
-        const r = { n: String(i + 1), name: String(u.name || ''), store: (u.store && u.store !== '-') ? String(u.store) : '—', courses: m.totalAssigned ? m.completed + '/' + m.totalAssigned : '—', avg: m.avgScoreFormatted && m.avgScoreFormatted !== '0%' ? m.avgScoreFormatted : '—', attempts: m.attempts ? String(m.attempts) : '—', time: m.timeSpent ? dur(m.timeSpent) : '—', _m: { totalAssigned: m.totalAssigned, completed: m.completed, attempts: m.attempts || 0, time: m.timeSpent || 0 }, _g: {} };
-        GK.forEach(k => { r._g[k] = goalOf(u, k); });
+    // ---- модель рядка ----
+    function userRow(u) {
+        const m = computeUserMetrics(u), r = { name: String(u.name || ''), store: (u.store && u.store !== '-') ? String(u.store) : '—', asg: m.totalAssigned || 0, done: m.completed || 0, att: m.attempts || 0, secs: m.timeSpent || 0, avg: num(m.avgScoreFormatted), g: {} };
+        if (r.avg === 0) r.avg = null;
+        GK.forEach(k => { r.g[k] = goalOf(u, k); });
         return r;
     }
-    // зведений рядок керівника: його власні «Факт…» (якщо внесені) або сума/середнє по команді
-    function teamRow(mgr, members, i) {
-        const rows = members.map(userRow), own = {}; GK.forEach(k => { own[k] = goalOf(mgr, k); });
-        const ta = sumOf(rows.map(r => r._m.totalAssigned)) || 0, tc = sumOf(rows.map(r => r._m.completed)) || 0, at = sumOf(rows.map(r => r._m.attempts)) || 0, tm = sumOf(rows.map(r => r._m.time)) || 0;
-        const av = avgOf(rows.map(x => num(String(x.avg).replace('%', ''))).filter(v => v !== null));
-        const r = { n: String(i + 1), name: String(mgr.name), store: 'Команда: ' + members.length + ' осіб', courses: ta ? tc + '/' + ta : '—', avg: av !== null ? Math.round(av) + '%' : '—', attempts: at ? String(at) : '—', time: tm ? dur(tm) : '—', _m: { totalAssigned: ta, completed: tc, attempts: at, time: tm }, _g: {} };
+    // зведений рядок: власні «Факт…»/цілі особи (якщо внесені), інакше сума по підлеглих
+    function aggRow(person, kids, label) {
+        const r = { name: String(person.name || ''), store: label, head: true, asg: sumOf(kids.map(x => x.asg)) || 0, done: sumOf(kids.map(x => x.done)) || 0, att: sumOf(kids.map(x => x.att)) || 0, secs: sumOf(kids.map(x => x.secs)) || 0, avg: avgOf(kids.map(x => x.avg)), g: {} };
         GK.forEach(k => {
-            const facts = rows.map(x => x._g[k].fact).filter(v => v !== null);
-            let fact = own[k].fact !== null ? own[k].fact : (PCT[k] ? avgOf(facts) : sumOf(facts));
-            if (PCT[k]) { r._g[k] = { fact: own[k].fact, goal: own[k].goal, done: own[k].done }; return; }
-            const withGoal = rows.filter(x => x._g[k].goal !== null);
-            let goal = own[k].goal !== null ? own[k].goal : (sumOf(withGoal.map(x => x._g[k].goal)) || null);
-            const ft = sumOf(facts) || 0;   // весь факт команди / сума цілей
-            let done = own[k].done !== null ? own[k].done : (goal ? Math.round(((own[k].fact !== null ? own[k].fact : ft) / goal) * 1000) / 10 : null);
-            r._g[k] = { fact, goal, done };
+            const own = goalOf(person, k), pct = (k === 'plan' || k === 'eff' || k === 'share');
+            r.g[k] = { fact: own.fact !== null ? own.fact : (pct ? null : sumOf(kids.map(x => x.g[k].fact))), goal: own.goal !== null ? own.goal : (pct ? null : sumOf(kids.map(x => x.g[k].goal))) };
         });
-        if (r._g.plan.fact === null) { const u = r._g.uah, p = r._g.pcs; r._g.plan.fact = u.done !== null ? u.done : (p.done !== null ? p.done : null); }   // виконання від плану, не середнє
         return r;
     }
-    // mode: 'all' (лише Власник) або login керівника; type: 'stat' | 'edu'
-    function collect(mode, type) {
+
+    // mode: 'all' (лише Власник) або login керівника; type: 'stat' | 'edu'; view: 'full' | 'short'
+    function collect(mode, type, view) {
         const me = eduDb.users.find(u => low(u.login) === low(currentUser)) || {};
-        const edu = type === 'edu', cols = edu ? COLS_EDU : COLS_STAT, ttl = edu ? 'ЗВІТ НАВЧАННЯ' : 'ЗВІТ СТАТИСТИКА';
+        const edu = type === 'edu', cols = edu ? COLS_EDU : COLS_STAT, ttl = edu ? 'ЗВІТ: НАВЧАННЯ' : 'ЗВІТ: СТАТИСТИКА';
+        const out = { me, edu, cols, rows: [], total: null, top: null, title: ttl };
+        const row = (r, i, indent) => Object.assign(r, { n: String(i), indent: !!indent });
         if (windowUserRole === 'owner' && mode === 'all') {
-            const rows = managers().map(m => ({ m, t: teamOf(m) })).filter(x => x.t.length).map((x, i) => teamRow(x.m, x.t, i));
-            return { me, rows, cols, edu, title: ttl + ' · УСІ КЕРІВНИКИ', sub: 'Власник: ' + (me.name || '—'), first: 'Керівник', unit: 'Керівників', kids: true };
+            let n = 0; const heads = [], kidsAll = [];
+            managers().forEach(m => {
+                const t = teamOf(m); if (!t.length) return;
+                const kids = t.map(userRow), h = aggRow(m, kids, '👥 ' + t.length);
+                heads.push(h); out.rows.push(row(h, ++n, false));
+                if (view !== 'short') kids.forEach(k => out.rows.push(row(k, '', true)));
+                kidsAll.push(...kids);
+            });
+            out.top = aggRow(me, heads, '👥 ' + kidsAll.length); out.topName = me.name;
+            out.total = totalOf(heads);
+            out.sub = 'Керівник: ' + (me.name || '—'); out.first = 'Керівник / співробітник'; out.count = (view === 'short' ? 'Керівників: ' + heads.length : 'Керівників: ' + heads.length + ' · 👥 ' + kidsAll.length);
+            return out;
         }
         let mgr = me; if (windowUserRole === 'owner') mgr = eduDb.users.find(u => low(u.login) === low(mode)) || me;
-        return { me: mgr, rows: teamOf(mgr).map(userRow), cols, edu, title: ttl, sub: 'Керівник: ' + (mgr.name || '—'), first: 'Співробітник', unit: 'Співробітників' };
+        const kids = teamOf(mgr).map(userRow);
+        kids.forEach((k, i) => out.rows.push(row(k, i + 1, false)));
+        out.top = aggRow(mgr, kids, '👥 ' + kids.length); out.topName = mgr.name;
+        out.total = totalOf(kids);
+        out.sub = 'Керівник: ' + (mgr.name || '—'); out.first = 'Співробітник'; out.count = 'Співробітників: ' + kids.length;
+        return out;
+    }
+    // «Разом»: суми (проценти виконання не сумуються - рахуються від плану)
+    function totalOf(list) {
+        const r = { name: 'Разом', store: '', total: true, asg: sumOf(list.map(x => x.asg)) || 0, done: sumOf(list.map(x => x.done)) || 0, att: sumOf(list.map(x => x.att)) || 0, secs: sumOf(list.map(x => x.secs)) || 0, avg: null, g: {} };
+        GK.forEach(k => { r.g[k] = (k === 'plan' || k === 'eff' || k === 'share') ? { fact: null, goal: null } : { fact: sumOf(list.map(x => x.g[k].fact)), goal: sumOf(list.map(x => x.g[k].goal)) }; });
+        return r;
     }
 
+    // ---- малювання ----
     function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
     function fit(ctx, text, maxW) { if (ctx.measureText(text).width <= maxW) return text; let s = text; while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; }
-    const tint = pct => pct >= 100 ? ['#dcfce7', '#15803d'] : pct >= 50 ? ['#fef3c7', '#b45309'] : ['#fee2e2', '#b91c1c'];
+    const GREEN = '#d1fae5', GREEN_T = '#047857', RED = '#fee2e2', RED_T = '#b91c1c';
+    // колір комірки: зелений - ціль/план закрито, червоний - нуль
+    const tone = (fact, goal) => (fact === null || fact === undefined) ? null : (fact === 0 ? 'r' : (goal !== null && goal !== undefined && goal > 0 && fact >= goal ? 'g' : null));
+    const gfText = (k, o) => o.fact === null && o.goal === null ? '—' : (o.goal === null ? '—' : fmt(o.goal) + (PCTK(k) ? '%' : '')) + ' / ' + (o.fact === null ? '—' : fmt(o.fact) + (SUF[k] || ''));
+    const PCTK = k => k === 'eff' || k === 'share' || k === 'plan';
 
     function draw(data) {
-        const rows = data.rows, COLS = data.cols, edu = data.edu, PAD = 28, RH = 50, HH = 40, TOP = 150, KPIH = 78;
+        const rows = data.rows, COLS = data.cols, edu = data.edu, PAD = 28, RH = 42, HH = 46, HB = 132, TH = 68, TG = 12;
         const tw = COLS.reduce((a, c) => a + c.w, 0), W = tw + PAD * 2;
-        const H = TOP + KPIH - 34 + HH + rows.length * RH + RH + 6 + 44 + PAD;
+        const tilesH = TH * 2 + TG, tableY = HB - 22 + tilesH + 22;
+        const H = tableY + HH + rows.length * RH + RH + 8 + 56 + PAD;
         let sc = Math.min(4, Math.sqrt(16.2e6 / (W * H))); if (sc < 0.8) sc = 0.8;   // максимальна чіткість (ліміт полотна iOS ≈16.7 Мп)
         const cv = document.createElement('canvas'); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
         const ctx = cv.getContext('2d'); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.textBaseline = 'middle';
         const T = (txt, x, y, font, color, al) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = al || 'left'; ctx.fillText(txt, x, y); };
 
         ctx.fillStyle = '#f2f4f8'; ctx.fillRect(0, 0, W, H);
-        const g = ctx.createLinearGradient(0, 0, W, TOP); g.addColorStop(0, '#0b1f3a'); g.addColorStop(1, edu ? '#3b3a8f' : '#0f6b4a');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, TOP - 30);
-        T(data.title, PAD, 44, '800 30px ' + FONT, '#ffffff');
+        const g = ctx.createLinearGradient(0, 0, W, HB); g.addColorStop(0, '#0b1f3a'); g.addColorStop(1, edu ? '#3b3a8f' : '#0f6b4a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, HB);
+        T(data.title, PAD, 40, '800 28px ' + FONT, '#ffffff');
         const now = new Date(), ds = now.toLocaleDateString('uk-UA', { day: '2-digit', month: 'long', year: 'numeric' }) + ', ' + now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
-        T(data.sub, PAD, 82, '600 17px ' + FONT, 'rgba(255,255,255,.85)');
-        T(ds, W - PAD, 44, '600 16px ' + FONT, 'rgba(255,255,255,.8)', 'right');
-        T(data.unit + ': ' + rows.length, W - PAD, 82, '700 17px ' + FONT, '#ffffff', 'right');
+        T(data.sub, PAD, 76, '600 17px ' + FONT, 'rgba(255,255,255,.88)');
+        T(ds, W - PAD, 40, '600 16px ' + FONT, 'rgba(255,255,255,.8)', 'right');
+        T(data.count, W - PAD, 76, '700 17px ' + FONT, '#ffffff', 'right');
 
-        // підсумки
-        const col = k => rows.map(r => r._g[k]);
-        const tot = {}; GK.forEach(k => {
-            const f = col(k).map(o => o.fact).filter(v => v !== null);
-            const gl = col(k).filter(o => o.goal !== null);
-            const goal = PCT[k] ? null : sumOf(gl.map(o => o.goal)), gf = sumOf(gl.map(o => o.fact || 0)) || 0;
-            tot[k] = { fact: PCT[k] ? null : sumOf(f), goal: goal || null, done: goal ? Math.round(((sumOf(f) || 0) / goal) * 1000) / 10 : null };   // весь факт / сума цілей
-        });
-        // «Виконання» в підсумку - від плану/цілі (обіг факт / обіг ціль), а не середнє; Ефект-ть і Доля у підсумку не усереднюємо
-        tot.plan.fact = tot.uah.done !== null ? tot.uah.done : (tot.pcs.done !== null ? tot.pcs.done : null);
-        const ta = sumOf(rows.map(r => r._m.totalAssigned)) || 0, tc = sumOf(rows.map(r => r._m.completed)) || 0, at = sumOf(rows.map(r => r._m.attempts)) || 0, tm = sumOf(rows.map(r => r._m.time)) || 0;
-        let withG = 0, gDone = 0; rows.forEach(r => { const ks = GK.filter(k => r._g[k].goal !== null); if (ks.length) { withG++; if (ks.every(k => (r._g[k].done || 0) >= 100)) gDone++; } });
-        const kpis = edu ? [
-            ['Курси пройдено', ta ? tc + ' / ' + ta : '—', ta ? Math.round(tc / ta * 100) + '%' : ''],
-            ['Цілі виконано', withG ? gDone + ' / ' + withG : '—', withG ? Math.round(gDone / withG * 100) + '%' : ''],
-            ['Спроб тестів', at ? String(at) : '—', ''], ['Час навчання', tm ? dur(tm) : '—', '']
-        ] : [
-            ['Кількість, шт.', fmt(tot.pcs.fact), tot.pcs.done !== null ? fmt(tot.pcs.done) + '%' : ''],
-            ['Обіг, грн.', fmt(tot.uah.fact), tot.uah.done !== null ? fmt(tot.uah.done) + '%' : ''],
-            ['Виконання плану', fmtU('plan', tot.plan.fact), ''], ['Smart, шт.', fmtU('smart', tot.smart.fact), '']
-        ];
+        // ---- плитки шапки: дані зі «строки» керівника (Власника) ----
+        const top = data.top, tp = planPct(top);
+        const gfTile = (k, label) => [label, gfText(k, top.g[k]), tone(top.g[k].fact, top.g[k].goal)];
+        const tiles = [];
+        if (edu) tiles.push(['Призначені / Виконані курси', top.asg + ' / ' + top.done, tone(top.done, top.asg)], ['Сер. бал', top.avg !== null ? Math.round(top.avg) + '%' : '—', null], ['Спроб тестів', top.att ? String(top.att) : '—', null], ['Час навчання', top.secs ? dur(top.secs) : '—', null]);
+        else tiles.push(gfTile('pcs', 'Послуги [шт]  ціль / факт'), gfTile('eff', 'Ефект-ть  ціль / факт'), gfTile('share', 'Доля  ціль / факт'), gfTile('smart', 'Smart  ціль / факт'));
+        tiles.push(['План, грн.', fmtU('uah', top.g.uah.goal), null], ['Послуги [грн]  факт', fmtU('uah', top.g.uah.fact), tone(top.g.uah.fact, top.g.uah.goal)], ['Виконання плану', tp === null ? '—' : fmt(tp) + '%', tp === null ? null : (tp >= 100 ? 'g' : tp === 0 ? 'r' : null), tp], edu ? gfTile('pcs', 'Послуги [шт]  ціль / факт') : gfTile('cards', 'Картки  ціль / факт'));
         const kw = (tw - 3 * 14) / 4;
-        kpis.forEach((k, i) => {
-            const x = PAD + i * (kw + 14), y = TOP - 46;
-            ctx.save(); ctx.shadowColor = 'rgba(15,30,60,.12)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; ctx.fillStyle = '#fff'; rr(ctx, x, y, kw, KPIH, 14); ctx.fill(); ctx.restore();
-            T(k[0].toUpperCase(), x + 16, y + 22, '700 12px ' + FONT, '#7b8497');
-            T(k[1], x + 16, y + 52, '800 27px ' + FONT, '#0b1f3a');
-            if (k[2]) T(k[2], x + kw - 16, y + 52, '800 18px ' + FONT, '#16a34a', 'right');
+        tiles.forEach((k, i) => {
+            const x = PAD + (i % 4) * (kw + 14), y = HB - 22 + Math.floor(i / 4) * (TH + TG);
+            const bg = k[2] === 'g' ? GREEN : k[2] === 'r' ? RED : '#ffffff', fg = k[2] === 'g' ? GREEN_T : k[2] === 'r' ? RED_T : '#0b1f3a';
+            ctx.save(); ctx.shadowColor = 'rgba(15,30,60,.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; ctx.fillStyle = bg; rr(ctx, x, y, kw, TH, 12); ctx.fill(); ctx.restore();
+            T(k[0].toUpperCase(), x + 14, y + 19, '700 11px ' + FONT, '#6b7488');
+            T(k[1], x + 14, y + 46, '800 23px ' + FONT, fg);
+            if (k[3] !== undefined && k[3] !== null) bar(ctx, x + kw - 100, y + 40, 86, k[3]);   // шкала виконання плану
         });
 
-        let y = TOP + KPIH - 18;
+        // ---- таблиця ----
+        let y = tableY;
         ctx.fillStyle = '#0b1f3a'; rr(ctx, PAD, y, tw, HH, 10); ctx.fill();
         let x = PAD;
-        COLS.forEach(c => { T(c.k === 'name' ? data.first : c.t, c.a === 'l' ? x + 12 : x + c.w / 2, y + HH / 2, '700 13px ' + FONT, '#fff', c.a === 'l' ? 'left' : 'center'); x += c.w; });
+        COLS.forEach(c => {
+            const t = c.k === 'name' ? data.first : c.t, cx = c.a === 'l' ? x + 12 : x + c.w / 2, al = c.a === 'l' ? 'left' : 'center';
+            if (c.w < 200 && t.length > 12 && t.indexOf(' ') > 0) { const parts = t.split(' / '); const two = parts.length > 1 ? parts : [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)]; T(two[0], cx, y + 15, '700 12.5px ' + FONT, '#fff', al); T(two[1], cx, y + 31, '700 12.5px ' + FONT, '#fff', al); }
+            else if (c.t.length > 22) { const parts = c.t.split(' / '); T(parts[0] + ' /', cx, y + 15, '700 12.5px ' + FONT, '#fff', al); T(parts[1], cx, y + 31, '700 12.5px ' + FONT, '#fff', al); }
+            else T(t, cx, y + HH / 2, '700 13px ' + FONT, '#fff', al);
+            x += c.w;
+        });
         y += HH;
 
-        // колір за виконанням: зелений - виконано, червоний - нуль, бурштиновий - у процесі
-        const stat = (pct, dark) => pct >= 100 ? (dark ? '#4ade80' : '#15803d') : (!pct || pct <= 0) ? (dark ? '#f87171' : '#dc2626') : (dark ? '#fbbf24' : '#b45309');
-        const ink = dark => dark ? '#ffffff' : '#111827', mute = dark => dark ? '#cbd5e1' : '#7b8497';
-        // клітинка показника: стат. - великий ФАКТ + дрібно «ціль»; навчання - великий % виконання + дрібно «факт / ціль»
-        const goalCell = (c, o, cx0, y0, dark) => {
-            const cx = cx0 + c.w / 2, mid = y0 + RH / 2, hasGoal = o.goal !== null;
-            const d = hasGoal ? (o.done !== null ? o.done : (o.goal ? (o.fact || 0) / o.goal * 100 : 0)) : null;
-            if (c.m === 'gd') {
-                if (!hasGoal) { T('—', cx, mid, '600 14px ' + FONT, mute(dark), 'center'); return; }
-                T(fmt(d) + '%', cx, mid - 8, '800 15px ' + FONT, stat(d, dark), 'center');
-                T(fmtU(c.k, o.fact) + ' з ' + fmtU(c.k, o.goal), cx, mid + 11, '500 10.5px ' + FONT, mute(dark), 'center');
-                return;
-            }
-            if (o.fact === null) { T('—', cx, mid, '600 14px ' + FONT, mute(dark), 'center'); return; }
-            if (!hasGoal) { T(fmtU(c.k, o.fact), cx, mid, '700 14px ' + FONT, ink(dark), 'center'); return; }
-            T(fmtU(c.k, o.fact), cx, mid - 8, '800 15px ' + FONT, stat(d, dark), 'center');
-            T('ціль ' + fmtU(c.k, o.goal), cx, mid + 11, '500 10.5px ' + FONT, mute(dark), 'center');
+        const cell = (c, r, cx0, y0) => {
+            const mid = y0 + RH / 2, cx = cx0 + c.w / 2;
+            let tn = null, txt = '', pct = null;
+            if (c.m === 'gf') { const o = r.g[c.k]; txt = gfText(c.k, o); tn = tone(o.fact, o.goal); if (o.fact === null && o.goal === null) tn = null; }
+            else if (c.m === 'fact') { const o = r.g.uah; txt = o.fact === null ? '—' : fmtU('uah', o.fact); tn = tone(o.fact, o.goal); }
+            else if (c.m === 'planv') { txt = r.g.uah.goal === null ? '—' : fmtU('uah', r.g.uah.goal); }
+            else if (c.m === 'exec') { pct = planPct(r); txt = pct === null ? '—' : fmt(pct) + '%'; tn = pct === null ? null : (pct >= 100 ? 'g' : pct === 0 ? 'r' : null); }
+            else if (c.m === 'courses') { txt = r.asg ? r.asg + ' / ' + r.done : '—'; tn = r.asg ? (r.done === 0 ? 'r' : (r.done >= r.asg ? 'g' : null)) : null; }
+            else if (c.k === 'avg') txt = r.avg !== null && r.avg !== undefined ? Math.round(r.avg) + '%' : '—';
+            else if (c.k === 'attempts') txt = r.att ? String(r.att) : '—';
+            else if (c.k === 'time') txt = r.secs ? dur(r.secs) : '—';
+            if (tn) { ctx.fillStyle = tn === 'g' ? GREEN : RED; ctx.fillRect(cx0, y0, c.w, RH - 1); }
+            const col = tn === 'g' ? GREEN_T : tn === 'r' ? RED_T : (txt === '—' ? '#b0b7c6' : '#111827');
+            if (c.m === 'exec' && pct !== null) { T(txt, cx, mid - 6, '800 14px ' + FONT, col, 'center'); bar(ctx, cx0 + 22, mid + 10, c.w - 44, pct); }
+            else T(txt, cx, mid, '700 13.5px ' + FONT, col, 'center');
         };
-        const rowDraw = (r, y0, dark) => {
+        const drawRow = (r, y0) => {
             let cx0 = PAD;
             COLS.forEach(c => {
-                const mid = y0 + RH / 2;
-                if (c.g) goalCell(c, r._g[c.k], cx0, y0, dark);
-                else if (c.k === 'courses') {
-                    const ta = r._m.totalAssigned, tc = r._m.completed, pc = ta ? Math.round(tc / ta * 100) : null;
-                    if (!ta) T('—', cx0 + c.w / 2, mid, '600 14px ' + FONT, mute(dark), 'center');
-                    else { T(tc + ' / ' + ta, cx0 + c.w / 2, mid - 8, '800 15px ' + FONT, stat(pc, dark), 'center'); T(pc + '%', cx0 + c.w / 2, mid + 11, '500 10.5px ' + FONT, mute(dark), 'center'); }
-                }
-                else if (c.a === 'l') { const f = (c.k === 'name' ? '700 14px ' : '600 13px ') + FONT; ctx.font = f; T(fit(ctx, r[c.k], c.w - 20), cx0 + 12, mid, f, dark ? '#fff' : (c.k === 'name' ? '#0b1f3a' : '#5b6579')); }
-                else T(r[c.k], cx0 + c.w / 2, mid, '600 14px ' + FONT, dark ? '#fff' : (c.k === 'n' ? '#9aa3b5' : '#1f2a44'), 'center');
+                if (c.m || c.k === 'avg' || c.k === 'attempts' || c.k === 'time') cell(c, r, cx0, y0);
+                else if (c.k === 'n') T(r.n || '', cx0 + c.w / 2, y0 + RH / 2, '600 13px ' + FONT, '#9aa3b5', 'center');
+                else if (c.a === 'l') { const f = ((c.k === 'name' && !r.indent) ? '800 14px ' : (c.k === 'name' ? '600 13.5px ' : '600 13px ')) + FONT, off = (c.k === 'name' && r.indent) ? 24 : 0; ctx.font = f; T(fit(ctx, r[c.k] || '', c.w - 20 - off), cx0 + 12 + off, y0 + RH / 2, f, c.k === 'name' ? '#0b1f3a' : '#5b6579'); }
                 cx0 += c.w;
             });
         };
-        rows.forEach((r, i) => { ctx.fillStyle = i % 2 ? '#e9edf5' : '#ffffff'; ctx.fillRect(PAD, y, tw, RH); ctx.fillStyle = '#c9d1e0'; ctx.fillRect(PAD, y + RH - 1, tw, 1); rowDraw(r, y, false); y += RH; });
-        ctx.strokeStyle = '#c9d1e0'; ctx.lineWidth = 1; rr(ctx, PAD + .5, TOP + KPIH - 18 + HH, tw - 1, rows.length * RH, 0); ctx.stroke();
-        // підсумок
-        ctx.fillStyle = '#0b1f3a'; rr(ctx, PAD, y + 6, tw, RH, 10); ctx.fill();
-        rowDraw({ n: '', name: data.kids ? 'Разом по всіх' : 'Разом', store: '', courses: ta ? tc + '/' + ta : '—', avg: '', attempts: at ? String(at) : '—', time: tm ? dur(tm) : '—', _m: { totalAssigned: ta, completed: tc }, _g: tot }, y + 6, true);
-        y += RH + 6;
-        let lx = PAD; y += 24;
-        [['#15803d', 'виконано (100%)'], ['#b45309', 'у процесі'], ['#dc2626', 'немає результату (0)']].forEach(l => { ctx.fillStyle = l[0]; ctx.beginPath(); ctx.arc(lx + 6, y, 6, 0, 7); ctx.fill(); T(l[1], lx + 20, y, '600 12px ' + FONT, '#5b6579'); lx += 190; });
-        T(edu ? 'Великий % - виконання цілі, дрібно: факт з цілі' : 'Великі цифри - факт, дрібно: ціль', lx + 20, y, '500 12px ' + FONT, '#7b8497');
+        const tableTop = y; let zi = 0;
+        rows.forEach(r => {
+            ctx.fillStyle = r.head ? '#dbe5f5' : (zi++ % 2 ? '#eef1f7' : '#ffffff'); if (r.head) zi = 0;
+            ctx.fillRect(PAD, y, tw, RH); ctx.fillStyle = r.head ? '#9db3d6' : '#d3d9e6'; ctx.fillRect(PAD, y + RH - 1, tw, 1);
+            drawRow(r, y); y += RH;
+        });
+        ctx.strokeStyle = '#c3cbdc'; ctx.lineWidth = 1; ctx.strokeRect(PAD + .5, tableTop + .5, tw - 1, rows.length * RH - 1);
+        // «Разом»
+        y += 8; ctx.fillStyle = '#c7d3ea'; rr(ctx, PAD, y, tw, RH, 8); ctx.fill(); drawRow(data.total, y); y += RH + 22;
+        ctx.strokeStyle = '#7f95bd'; ctx.lineWidth = 1.5; rr(ctx, PAD, y - 22 - RH, tw, RH, 8); ctx.stroke();
+        let lx = PAD;
+        [[GREEN, 'ціль / план закрито'], [RED, 'нуль']].forEach(l => { ctx.fillStyle = l[0]; rr(ctx, lx, y - 8, 22, 16, 4); ctx.fill(); T(l[1], lx + 30, y, '600 12px ' + FONT, '#5b6579'); lx += 190; });
+        T('Формат «ціль / факт»,  Виконання плану = факт ÷ план', lx + 10, y, '500 12px ' + FONT, '#7b8497');
         T('SkillHUB Academy', W - PAD, y, '700 12px ' + FONT, '#9aa3b5', 'right');
         return cv;
     }
+    // шкала виконання: чорна, зелена від 100%
+    function bar(ctx, x, y, w, pct) {
+        const p = Math.max(0, Math.min(100, pct)), h = 4;
+        ctx.fillStyle = 'rgba(0,0,0,.14)'; rr(ctx, x, y, w, h, 2); ctx.fill();
+        if (p > 0) { ctx.fillStyle = pct >= 100 ? '#16a34a' : '#111111'; rr(ctx, x, y, Math.max(h, w * p / 100), h, 2); ctx.fill(); }
+    }
 
+    // ---- вікно, копіювання ----
     function cleanup() {
         if (_url) { try { URL.revokeObjectURL(_url); } catch (e) {} _url = null; }
         if (_canvas) { _canvas.width = _canvas.height = 1; _canvas = null; }
         const o = $('mgrReportOverlay'); if (o) o.remove();
     }
-
     function toast(msg) { const b = $('mgrRepCopy'); if (b) { b.textContent = msg; } }
-
     async function copyImage() {
         const cv = _canvas; if (!cv) return;
         const btn = $('mgrRepCopy'); btn.disabled = true;
@@ -216,9 +241,9 @@
         }
     }
 
-    let _mode = 'all', _type = 'stat';
+    let _mode = 'all', _type = 'stat', _view = 'full';
     function render() {
-        let data; try { data = collect(_mode, _type); } catch (e) { alert('Не вдалося зібрати дані: ' + e.message); return false; }
+        let data; try { data = collect(_mode, _type, _view); } catch (e) { alert('Не вдалося зібрати дані: ' + e.message); return false; }
         if (!data.rows.length) { alert(windowUserRole === 'owner' && _mode === 'all' ? 'Немає керівників із закріпленими співробітниками.' : 'Немає закріплених співробітників.'); return false; }
         if (_url) { try { URL.revokeObjectURL(_url); } catch (e) {} _url = null; }
         if (_canvas) { _canvas.width = _canvas.height = 1; }
@@ -231,21 +256,24 @@
     function open() {
         cleanup();
         const owner = windowUserRole === 'owner';
-        _mode = owner ? 'all' : currentUser; _type = 'stat';
+        _mode = owner ? 'all' : currentUser; _type = 'stat'; _view = 'full';
         if (!render()) return;
-        const sel = owner ? `<select id="mgrRepSel" class="mr-sel"><option value="all">Усі керівники (зведений)</option>${managers().filter(m => teamOf(m).length).map(m => `<option value="${esc(m.login)}">${esc(m.name)}</option>`).join('')}</select>` : '';
+        const sel = owner ? `<select id="mgrRepSel" class="mr-sel"><option value="all">Усі керівники</option>${managers().filter(m => teamOf(m).length).map(m => `<option value="${esc(m.login)}">${esc(m.name)}</option>`).join('')}</select>` : '';
+        const view = owner ? `<div class="mr-seg" id="mgrRepView"><button data-v="full" class="on">Розгорнутий</button><button data-v="short">Стислий</button></div>` : '';
         const o = document.createElement('div'); o.id = 'mgrReportOverlay'; o.className = 'mr-overlay';
         o.innerHTML = `<div class="mr-box"><div class="mr-head"><b>Звіт</b><button class="mr-x" aria-label="Закрити">✕</button></div>
-            <div class="mr-seg"><button data-t="stat" class="on">Статистика</button><button data-t="edu">Навчання</button></div>
-            ${sel}<div class="mr-scroll"><img alt="Звіт"></div>
+            <div class="mr-seg" id="mgrRepType"><button data-t="stat" class="on">Статистика</button><button data-t="edu">Навчання</button></div>
+            ${sel}${view}<div class="mr-scroll"><img alt="Звіт"></div>
             <div class="mr-foot"><button class="btn btn-primary" id="mgrRepCopy">Копіювати звіт</button></div></div>`;
         o.addEventListener('click', e => { if (e.target === o || e.target.closest('.mr-x')) cleanup(); });
         document.body.appendChild(o);
         const img = o.querySelector('img'), redraw = () => { if (render()) showImage(_canvas, img); };
-        showImage(_canvas, img);
+        const syncView = () => { const v = $('mgrRepView'); if (v) v.style.display = _mode === 'all' ? '' : 'none'; };
+        showImage(_canvas, img); syncView();
         $('mgrRepCopy').addEventListener('click', copyImage);
-        o.querySelectorAll('.mr-seg button').forEach(b => b.addEventListener('click', () => { _type = b.dataset.t; o.querySelectorAll('.mr-seg button').forEach(x => x.classList.toggle('on', x === b)); redraw(); }));
-        const sl = $('mgrRepSel'); if (sl) sl.addEventListener('change', () => { _mode = sl.value; redraw(); });
+        o.querySelectorAll('#mgrRepType button').forEach(b => b.addEventListener('click', () => { _type = b.dataset.t; o.querySelectorAll('#mgrRepType button').forEach(x => x.classList.toggle('on', x === b)); redraw(); }));
+        o.querySelectorAll('#mgrRepView button').forEach(b => b.addEventListener('click', () => { _view = b.dataset.v; o.querySelectorAll('#mgrRepView button').forEach(x => x.classList.toggle('on', x === b)); redraw(); }));
+        const sl = $('mgrRepSel'); if (sl) sl.addEventListener('change', () => { _mode = sl.value; syncView(); redraw(); });
     }
     window.openManagerReport = open;
 
