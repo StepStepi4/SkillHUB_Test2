@@ -848,3 +848,11 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 .mc-wrap{width:100%}.mc-btn{box-sizing:border-box}.mc-list{width:100%;box-sizing:border-box}
 .mc-opt span{flex:1}
 .mc-list .mc-opt:not(.ok):not(.no){color:var(--text-main)}
+
+/* вищі кнопки списків, емодзі як у джерелі, непрозорі модальні вікна */
+.mc-btn{min-height:58px;padding:0 16px;font-size:16px}
+.mc-opt{min-height:56px;padding:0 16px;font-size:16px}
+.mc-opt i,.mc-opt.ok i,.mc-opt.no i{background:none;width:auto;height:auto;flex:0 0 auto;font-size:18px;border-radius:0}
+.mc-list{background:var(--bg);opacity:1}
+.modal{background:rgba(8,12,18,.86)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-content{background:var(--bg)!important;opacity:1}

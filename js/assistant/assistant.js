@@ -2768,7 +2768,7 @@ window.saveStore = function() {
                     </select>
                     <div class="mc-wrap" id="montazhCityPicker">
                         <button type="button" class="montazh-select mc-btn" id="mcBtn"><span id="mcBtnText">-- Оберіть місто --</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-                        <div class="mc-list" id="mcList">${cities.map(c => { const ok = window.cityStatusMap.get(c); return `<div class="mc-opt ${ok ? 'ok' : 'no'}" data-city="${String(c).replace(/"/g, '&quot;')}"><i>${ok ? '✓' : '✕'}</i><span>${c}</span></div>`; }).join('')}</div>
+                        <div class="mc-list" id="mcList">${cities.map(c => { const ok = window.cityStatusMap.get(c); return `<div class="mc-opt ${ok ? 'ok' : 'no'}" data-city="${String(c).replace(/"/g, '&quot;')}"><i>${ok ? '✅' : '❌'}</i><span>${c}</span></div>`; }).join('')}</div>
                     </div>
                 </div>
                 <div class="input-group">
