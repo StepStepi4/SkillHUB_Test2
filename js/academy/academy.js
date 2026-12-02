@@ -1526,7 +1526,7 @@
         const g = (user && (user.goals || user.goalsFact)) || null;       // без призначених цілей показуємо поточні показники
         const anyFact = g && GOAL_DEFS.some(d => g[d.key] && g[d.key].fact !== null && g[d.key].fact !== undefined && g[d.key].fact !== '');
         if (!g || (!user.goals && !anyFact)) { box.innerHTML = '<div class="goal-empty">Цілі ще не призначені</div>'; return; }
-        const noGoals = !hasGoals(user) || ['owner', 'manager'].includes(detectRoleGroup(user.role));   // у Керівників і Власника - лише факт
+        const noGoals = !hasGoals(user);   // є цілі - показуємо ціль + шкалу; немає - лише поточний показник
         const LBL = { pcs: 'Кількість (шт)', uah: 'Обіг (грн)', plan: 'Виконання (%)', eff: 'Ефект-ть (%)', share: 'Доля (%)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
         const has = v => v !== null && v !== undefined && v !== '';
         let html = '<div class="gl-list">';
