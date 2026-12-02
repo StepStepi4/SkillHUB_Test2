@@ -2762,10 +2762,14 @@ window.saveStore = function() {
 
             safeUpdateHTML('modalBody', `
                 <div class="input-group">
-                    <select id="montazhCity" class="montazh-select">
+                    <select id="montazhCity" class="montazh-select" style="display:none;">
                         <option value="">-- Оберіть місто --</option>
-                        ${cities.map(c => { let emoji = window.cityStatusMap.get(c) ? "✓ " : "✕ "; return `<option value="${c}">${emoji}${c}</option>`; }).join('')}
+                        ${cities.map(c => `<option value="${c}">${c}</option>`).join('')}
                     </select>
+                    <div class="mc-wrap" id="montazhCityPicker">
+                        <button type="button" class="montazh-select mc-btn" id="mcBtn"><span id="mcBtnText">-- Оберіть місто --</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+                        <div class="mc-list" id="mcList">${cities.map(c => { const ok = window.cityStatusMap.get(c); return `<div class="mc-opt ${ok ? 'ok' : 'no'}" data-city="${String(c).replace(/"/g, '&quot;')}"><i>${ok ? '✓' : '✕'}</i><span>${c}</span></div>`; }).join('')}</div>
+                    </div>
                 </div>
                 <div class="input-group">
                     <select id="montazhCat" class="montazh-select">
@@ -2793,6 +2797,17 @@ window.saveStore = function() {
                 }
             }
             document.getElementById('montazhCity').addEventListener('change', window.updateMontazhResults);
+            (function() {
+                const sel = document.getElementById('montazhCity'), btn = document.getElementById('mcBtn'), list = document.getElementById('mcList'), txt = document.getElementById('mcBtnText');
+                btn.addEventListener('click', () => list.classList.toggle('open'));
+                list.addEventListener('click', e => {
+                    const o = e.target.closest('.mc-opt'); if (!o) return;
+                    sel.value = o.dataset.city; txt.textContent = o.dataset.city;
+                    txt.className = o.classList.contains('ok') ? 'mc-ok' : 'mc-no';
+                    list.querySelectorAll('.mc-opt').forEach(x => x.classList.toggle('sel', x === o));
+                    list.classList.remove('open'); sel.dispatchEvent(new Event('change'));
+                });
+            })();
             document.getElementById('montazhCat').addEventListener('change', (e) => {
                 const cat = e.target.value; const subCatSelect = document.getElementById('montazhSubCat'); const subCatWrapper = document.getElementById('montazhSubCatWrapper');
                 const subcats = [...new Set(services.filter(s => s.cat === cat).map(s => s.subcat).filter(c => c && String(c).trim() !== ""))];

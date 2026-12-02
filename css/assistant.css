@@ -831,3 +831,16 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 .cmp-diff{font-weight:600}
 .cmp-diff i{background:#fef3c7;color:#d97706;font-size:8px}
 .cmp-none{justify-content:center;color:var(--border);align-items:center}
+
+/* ===== Вибір міста (монтаж): кольорові ✓ / ✕ ===== */
+.mc-wrap{position:relative}
+.mc-btn{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;cursor:pointer;font:inherit}
+.mc-btn .mc-ok{color:#059669;font-weight:700}.mc-btn .mc-no{color:#dc2626;font-weight:700}
+.mc-list{display:none;margin-top:6px;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card-bg);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.mc-list.open{display:block}
+.mc-opt{display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;border-bottom:1px solid var(--border)}
+.mc-opt:last-child{border-bottom:0}
+.mc-opt i{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:0 0 22px}
+.mc-opt.ok{color:#059669}.mc-opt.ok i{background:#d1fae5}
+.mc-opt.no{color:#dc2626}.mc-opt.no i{background:#fee2e2}
+.mc-opt.sel{background:var(--input-bg)}
