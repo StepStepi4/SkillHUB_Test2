@@ -852,7 +852,8 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 /* вищі кнопки списків, емодзі як у джерелі, непрозорі модальні вікна */
 .mc-btn{min-height:58px;padding:0 16px;font-size:16px}
 .mc-opt{min-height:56px;padding:0 16px;font-size:16px}
-.mc-opt i,.mc-opt.ok i,.mc-opt.no i{background:none;width:auto;height:auto;flex:0 0 auto;font-size:18px;border-radius:0}
+.mc-opt i{width:24px;height:24px;flex:0 0 24px;font-size:13px}
+.mc-opt.ok i{background:#d1fae5}.mc-opt.no i{background:#fee2e2}
 .mc-list{background:var(--bg);opacity:1}
 .modal{background:rgba(8,12,18,.86)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .modal-content{background:var(--bg)!important;opacity:1}

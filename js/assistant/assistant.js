@@ -2289,7 +2289,7 @@ window.saveStore = function() {
             return `
             <div class="desc-line" style="display:flex; align-items:center; width:100%; justify-content:space-between; padding: 10px 0;">
                 <div style="display:flex; align-items:center; gap:10px; flex:1; padding-right:10px;">
-                    <div class="desc-icon-box" style="display:flex; align-items:center; justify-content:center; flex-shrink:0;">${window.renderIcon(e)}</div>
+                    <div class="desc-icon-box" style="display:flex; align-items:center; justify-content:center; flex-shrink:0;">${/\.(svg|png)$/i.test(String(e||"").trim()) ? window.renderIcon(e) : `<span style="font-size:20px; line-height:1;">${String(e||"").trim()}</span>`}</div>
                     <div style="font-size: 13px; line-height: 1.4; color: var(--text-main); font-weight: 500; word-break: break-word;">${RichText.inline(t)}</div>
                 </div>
                 ${priceBadge}
@@ -2768,7 +2768,7 @@ window.saveStore = function() {
                     </select>
                     <div class="mc-wrap" id="montazhCityPicker">
                         <button type="button" class="montazh-select mc-btn" id="mcBtn"><span id="mcBtnText">-- Оберіть місто --</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-                        <div class="mc-list" id="mcList">${cities.map(c => { const ok = window.cityStatusMap.get(c); return `<div class="mc-opt ${ok ? 'ok' : 'no'}" data-city="${String(c).replace(/"/g, '&quot;')}"><i>${ok ? '✅' : '❌'}</i><span>${c}</span></div>`; }).join('')}</div>
+                        <div class="mc-list" id="mcList">${cities.map(c => { const ok = window.cityStatusMap.get(c); return `<div class="mc-opt ${ok ? 'ok' : 'no'}" data-city="${String(c).replace(/"/g, '&quot;')}"><i>${ok ? '✓' : '✕'}</i><span>${c}</span></div>`; }).join('')}</div>
                     </div>
                 </div>
                 <div class="input-group">
