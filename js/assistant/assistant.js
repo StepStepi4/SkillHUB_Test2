@@ -2772,13 +2772,13 @@ window.saveStore = function() {
                     </div>
                 </div>
                 <div class="input-group">
-                    <select id="montazhCat" class="montazh-select">
+                    <select id="montazhCat" class="montazh-select" style="display:none;">
                         <option value="">-- Оберіть категорію --</option>
                         ${categories.map(c => `<option value="${c}">${c}</option>`).join('')}
                     </select>
                 </div>
                 <div id="montazhSubCatWrapper" class="input-group" style="display:none;">
-                    <select id="montazhSubCat" class="montazh-select"></select>
+                    <select id="montazhSubCat" class="montazh-select" style="display:none;"></select>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Послуги</span>
@@ -2787,6 +2787,26 @@ window.saveStore = function() {
                 <div id="montazhResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;"></div>
             `);
 
+            // однакові власні списки для категорії / підкатегорії (як вибір міста)
+            window.mcSync = function(id) {
+                const sel = document.getElementById(id); if (!sel) return;
+                let w = document.getElementById(id + 'Picker');
+                if (!w) {
+                    w = document.createElement('div'); w.className = 'mc-wrap'; w.id = id + 'Picker';
+                    w.innerHTML = `<button type="button" class="montazh-select mc-btn"><span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="mc-list"></div>`;
+                    sel.parentNode.insertBefore(w, sel.nextSibling);
+                    w.querySelector('.mc-btn').addEventListener('click', () => w.querySelector('.mc-list').classList.toggle('open'));
+                    w.querySelector('.mc-list').addEventListener('click', e => {
+                        const o = e.target.closest('.mc-opt'); if (!o) return;
+                        sel.value = o.dataset.v; w.querySelector('.mc-list').classList.remove('open'); sel.dispatchEvent(new Event('change'));
+                    });
+                    sel.addEventListener('change', () => window.mcSync(id));
+                }
+                const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                w.querySelector('.mc-list').innerHTML = [...sel.options].map(o => `<div class="mc-opt${o.value === sel.value ? ' sel' : ''}" data-v="${esc(o.value)}"><span>${esc(o.text)}</span></div>`).join('');
+                w.querySelector('.mc-btn span').textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+            };
+            window.mcSync('montazhCat');
             let catSelect = document.getElementById('montazhCat');
             if (currentCategoryData && currentCategoryData.category) {
                 let targetCat = String(currentCategoryData.category).toLowerCase();
@@ -2813,6 +2833,7 @@ window.saveStore = function() {
                 const subcats = [...new Set(services.filter(s => s.cat === cat).map(s => s.subcat).filter(c => c && String(c).trim() !== ""))];
                 if (subcats.length > 0) { subCatSelect.innerHTML = `<option value="">-- Всі послуги --</option>` + subcats.map(sc => `<option value="${sc}">${sc}</option>`).join(''); subCatWrapper.style.display = 'block'; }
                 else { subCatSelect.innerHTML = ''; subCatWrapper.style.display = 'none'; }
+                window.mcSync('montazhSubCat');
                 window.updateMontazhResults();
             });
             document.getElementById('montazhSubCat').addEventListener('change', window.updateMontazhResults);

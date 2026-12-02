@@ -844,3 +844,7 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 .mc-opt.ok{color:#059669}.mc-opt.ok i{background:#d1fae5}
 .mc-opt.no{color:#dc2626}.mc-opt.no i{background:#fee2e2}
 .mc-opt.sel{background:var(--input-bg)}
+
+.mc-wrap{width:100%}.mc-btn{box-sizing:border-box}.mc-list{width:100%;box-sizing:border-box}
+.mc-opt span{flex:1}
+.mc-list .mc-opt:not(.ok):not(.no){color:var(--text-main)}
