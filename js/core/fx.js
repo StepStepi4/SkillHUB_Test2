@@ -19,8 +19,8 @@
     function crystal(seed, dk) {
         const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
         let r = seed * 9301 + 49297; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
-        const main = dk ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.98)', edge = dk ? 'rgba(170,205,255,0.55)' : 'rgba(95,140,200,0.85)';
-        const L = S / 2 - 5, nb = 2 + Math.floor(rnd() * 2), br = [], plate = rnd() > 0.55;
+        const main = dk ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.98)', edge = dk ? 'rgba(150,190,240,0.35)' : 'rgba(110,150,205,0.8)';
+        const L = S / 2 - 5, nb = 2 + Math.floor(rnd() * 2), br = [], plate = false;
         for (let i = 0; i < nb; i++) br.push({ t: 0.3 + i * (0.55 / nb) + rnd() * 0.08, l: 0.22 + rnd() * 0.2 });
         const draw = (col, w) => {
             g.save(); g.translate(S / 2, S / 2); g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = w;
@@ -34,8 +34,7 @@
             if (plate) { g.beginPath(); for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3 - Math.PI / 2; g.lineTo(Math.cos(an) * L * 0.22, Math.sin(an) * L * 0.22); } g.closePath(); g.stroke(); }
             g.restore();
         };
-        g.shadowColor = dk ? 'rgba(160,200,255,0.8)' : 'rgba(70,120,190,0.55)'; g.shadowBlur = 4;
-        draw(edge, 4.2); g.shadowBlur = 0; draw(main, 2.4);
+        draw(edge, 3.6); draw(main, 1.8);
         return c;
     }
     function soft(dk) {
@@ -53,8 +52,8 @@
         const z = Math.random();                                   // глибина: 0 - далеко, 1 - близько
         const far = z < 0.45;
         return { x: Math.random() * W, y: top ? -30 : Math.random() * H, z: z, far: far,
-                 size: far ? 5 + z * 14 : 12 + z * 16, v: 16 + z * 34, s: Math.random() * 6.28, sw: 6 + Math.random() * 14,
-                 rot: Math.random() * 6.28, rv: (Math.random() - 0.5) * 0.9, a: far ? 0.45 + z * 0.4 : 0.6 + z * 0.3,
+                 size: far ? 1.1 + z * 1.6 : 8 + z * 7, v: 14 + z * 26, s: Math.random() * 6.28, sw: 6 + Math.random() * 14,
+                 rot: Math.random() * 6.28, rv: (Math.random() - 0.5) * 0.9, a: far ? 0.5 + z * 0.35 : 0.65 + z * 0.3,
                  sp: far ? sprites.length - 1 : Math.floor(Math.random() * (sprites.length - 1)) };
     }
     function resize() {
@@ -76,7 +75,7 @@
             if (f.y > H + 30) Object.assign(f, make(true));
             ctx.globalAlpha = f.a;
             const sz = f.size;
-            if (f.far) { ctx.drawImage(sprites[f.sp], f.x - sz, f.y - sz, sz * 2, sz * 2); }
+            if (f.far) { ctx.fillStyle = dark ? '#fff' : '#bcd3ee'; ctx.beginPath(); ctx.arc(f.x, f.y, sz, 0, 6.2832); ctx.fill(); }
             else { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(sprites[f.sp], -sz / 2, -sz / 2, sz, sz); ctx.restore(); }
         });
         ctx.globalAlpha = 1;
