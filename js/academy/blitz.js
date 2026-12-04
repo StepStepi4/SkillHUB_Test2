@@ -152,6 +152,28 @@
     submitTest = function (forceZero) { if (window.__blitz) return finishBlitz(!!forceZero); return _submit.apply(this, arguments); };
 
     /* ---------- Запуск: при першому вході за день - раніше за цілі ---------- */
+    // Відновлення з сервера (скидання кешу / інший пристрій): результати бліца за поточний тиждень
+    let _syncAt = 0;
+    async function syncServer() {
+        const u = me(); if (!u || !auth || !navigator.onLine || Date.now() - _syncAt < 60000) return;
+        _syncAt = Date.now();
+        try {
+            const res = await apiPost(authBody({ action: 'blitz_get' }), 8000);
+            if (!res || !res.success || !res.d || me() !== u) return;
+            const h = hist(u); let changed = false;
+            Object.keys(res.d).forEach(k => {
+                const a = res.d[k]; if (!Array.isArray(a)) return;
+                const cur = h[k];
+                if (!cur || cur.score < a[0]) { h[k] = { score: a[0], correct: a[1], total: a[2], tries: a[3] }; changed = true; }
+            });
+            if (changed) lsSet(histKey(u), JSON.stringify(h));
+            const t = res.d[today()];
+            if (t && !(rec(u) || {}).done) { lsSet(key(u), JSON.stringify({ d: today(), tries: t[3] || 1, done: true, score: t[0], correct: t[1], total: t[2], cheat: false })); changed = true; }
+            if (changed) { try { renderWeek(); } catch (e) {} if (t && $('blitzIntro')) { closeIntro(); afterBlitz(); } }
+        } catch (e) {}
+    }
+    window.addEventListener('skillhub-online', () => { _syncAt = 0; syncServer(); });
+
     const _prev = switchToMyCabinet;
     switchToMyCabinet = function () {
         if (window.__blitz || $('blitzIntro')) return;   // фонове оновлення/повторний вхід не повинні виривати з тесту
@@ -160,6 +182,7 @@
         if (due) window.__noWelcome = true;
         _prev.apply(this, arguments);
         try { renderWeek(); } catch (e) {}
+        syncServer();
         if (due) setTimeout(() => { if (currentUser && !isTestActive) openIntro(); else afterBlitz(); }, 350);
     };
     window.Blitz = { achievementCodes: achievementCodes, week: () => week(me()), renderWeek: renderWeek, build: buildBlitz, due: () => isDue(me()), start: openIntro };

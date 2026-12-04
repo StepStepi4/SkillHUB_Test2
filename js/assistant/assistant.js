@@ -1120,7 +1120,7 @@
             try { wasInstalled = localStorage.getItem('skillhub_installed'); } catch (e) {}
             // «прочитано / пройдено» і ідентифікатор голосування НЕ скидаємо: сповіщення не повертаються
             const keep = {};
-            try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(skillhub_seen_|skillhub_ach_cele_|skillhub_news_seen|skillhub_vote_seen|skillhub_voted|skillhub_vote_res|skillhub_uid)/.test(k)) keep[k] = localStorage.getItem(k); } } catch (e) {}
+            try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(skillhub_seen_|skillhub_ach_cele_|skillhub_news_seen|skillhub_vote_seen|skillhub_voted|skillhub_vote_res|skillhub_uid|skillhub_blitz_)/.test(k)) keep[k] = localStorage.getItem(k); } } catch (e) {}
             try { localStorage.clear(); } catch (e) {}
             try { Object.keys(keep).forEach(k => localStorage.setItem(k, keep[k])); } catch (e) {}
             try { sessionStorage.clear(); } catch (e) {}
