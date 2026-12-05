@@ -741,36 +741,62 @@
     const mixC = (c1, c2, t) => c1.map((v, k) => Math.round(lerp(v, c2[k], t)));
     // кольір обличчя: червоний → бурштиновий → зелений
     function faceColor(t) { return t < .5 ? mixC([239, 68, 68], [250, 176, 5], t * 2) : mixC([250, 176, 5], [34, 197, 94], (t - .5) * 2); }
-    // обличчя малюється кодом, тому рот, очі й колір змінюються плавно разом із повзунком
+    // 3D-смайл: об'ємна сфера (світло зверху-ліворуч, тінь знизу-праворуч), глянцевий відблиск, очі з бліками,
+    // відкрита усмішка з язиком; колір, рот і брови плавно змінюються разом із повзунком
+    const rgb = a => 'rgb(' + a.join(',') + ')';
     function faceAttrs(t) {
-        const col = faceColor(t), c = 'rgb(' + col.join(',') + ')', dark = 'rgb(' + mixC(col, [20, 20, 30], .78).join(',') + ')';
-        const curve = lerp(-17, 19, t);                         // <0 - сум, >0 - усмішка
-        const mouth = `M 31 ${66 - curve * .18} Q 50 ${66 + curve * 1.55} 69 ${66 - curve * .18}`;
-        const eyeH = lerp(4.2, 6.6, Math.min(1, Math.abs(t - .5) * 2 * .6 + .4));
-        const tilt = lerp(14, -4, t);                           // брови: насуплені → розслаблені
-        const brow = Math.max(0, .5 - t) * 2;
-        return { c, dark, mouth, eyeH, tilt, brow, cheek: Math.max(0, t - .55) * 1.6 };
+        const col = faceColor(t), c = rgb(col);
+        const hi = rgb(mixC(col, [255, 255, 255], .62)), mid = c, lo = rgb(mixC(col, [20, 12, 10], .42)), rim = rgb(mixC(col, [255, 240, 200], .35));
+        const dark = rgb(mixC(col, [24, 14, 12], .84));
+        const open = Math.max(0, (t - .6) / .4);                // 0..1 - наскільки відкритий рот
+        const curve = lerp(-17, 19, t);
+        const smile = `M 31 ${66 - curve * .18} Q 50 ${66 + curve * 1.55} 69 ${66 - curve * .18}`;
+        const my = 61 - open * 1.5, deep = 6 + open * 21;
+        const mouthFill = `M 29 ${my} Q 50 ${my + 6} 71 ${my} Q 70 ${my + deep + 4} 50 ${my + deep + 5} Q 30 ${my + deep + 4} 29 ${my} Z`;
+        const eyeH = lerp(5.6, 8.2, Math.min(1, Math.abs(t - .5) * 2 * .6 + .4));
+        const tilt = lerp(14, -4, t), brow = Math.max(0, .5 - t) * 2;
+        return { c, hi, mid, lo, rim, dark, smile, mouthFill, open, tongueY: my + deep * .98, eyeH, tilt, brow, cheek: Math.max(0, t - .5) * 1.1 };
     }
     window.fbFaceSVG = function(i) {
         const f = faceAttrs(.5);
-        return `<svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true">
-            <defs><radialGradient id="fbg${i}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-            <circle id="fbFace${i}" cx="50" cy="50" r="46" fill="${f.c}"/><circle cx="50" cy="50" r="46" fill="url(#fbg${i})"/>
-            <ellipse id="fbCheekL${i}" cx="24" cy="62" rx="7" ry="4" fill="#fff" opacity="0"/><ellipse id="fbCheekR${i}" cx="76" cy="62" rx="7" ry="4" fill="#fff" opacity="0"/>
-            <ellipse id="fbEyeL${i}" cx="35" cy="42" rx="4.6" ry="${f.eyeH}" fill="${f.dark}"/><ellipse id="fbEyeR${i}" cx="65" cy="42" rx="4.6" ry="${f.eyeH}" fill="${f.dark}"/>
-            <path id="fbBrowL${i}" d="M27 31 L43 31" stroke="${f.dark}" stroke-width="3.4" stroke-linecap="round" opacity="0"/><path id="fbBrowR${i}" d="M57 31 L73 31" stroke="${f.dark}" stroke-width="3.4" stroke-linecap="round" opacity="0"/>
-            <path id="fbMouth${i}" d="${f.mouth}" fill="none" stroke="${f.dark}" stroke-width="5" stroke-linecap="round"/></svg>`;
+        return `<svg viewBox="0 0 100 108" width="124" height="134" aria-hidden="true" style="overflow:visible">
+            <defs>
+              <radialGradient id="fbB${i}" cx="36%" cy="28%" r="82%"><stop id="fbS0_${i}" offset="0" stop-color="${f.hi}"/><stop id="fbS1_${i}" offset=".5" stop-color="${f.mid}"/><stop id="fbS2_${i}" offset="1" stop-color="${f.lo}"/></radialGradient>
+              <radialGradient id="fbR${i}" cx="50%" cy="100%" r="62%"><stop id="fbRim${i}" offset="0" stop-color="${f.rim}" stop-opacity=".75"/><stop offset="1" stop-color="${f.rim}" stop-opacity="0"/></radialGradient>
+              <linearGradient id="fbG${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <radialGradient id="fbE${i}" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#5a4a46"/><stop offset=".45" id="fbEd${i}" stop-color="${f.dark}"/><stop offset="1" stop-color="#000"/></radialGradient>
+              <radialGradient id="fbT${i}" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#ff9aa6"/><stop offset="1" stop-color="#e8506a"/></radialGradient>
+              <clipPath id="fbClip${i}"><path id="fbMouthClip${i}" d="${f.mouthFill}"/></clipPath>
+              <filter id="fbBl${i}"><feGaussianBlur stdDeviation="1.6"/></filter>
+            </defs>
+            <ellipse cx="50" cy="101" rx="30" ry="4.5" fill="#000" opacity=".18" filter="url(#fbBl${i})"/>
+            <circle cx="50" cy="50" r="46" fill="url(#fbB${i})"/>
+            <circle cx="50" cy="50" r="46" fill="url(#fbR${i})"/>
+            <circle cx="50" cy="50" r="45.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.2"/>
+            <ellipse id="fbCheekL${i}" cx="23" cy="62" rx="8" ry="5" fill="#ff6b81" opacity="0" filter="url(#fbBl${i})"/><ellipse id="fbCheekR${i}" cx="77" cy="62" rx="8" ry="5" fill="#ff6b81" opacity="0" filter="url(#fbBl${i})"/>
+            <ellipse id="fbEyeL${i}" cx="35" cy="42" rx="5.4" ry="${f.eyeH}" fill="url(#fbE${i})"/><ellipse id="fbEyeR${i}" cx="65" cy="42" rx="5.4" ry="${f.eyeH}" fill="url(#fbE${i})"/>
+            <circle cx="33.2" cy="38.6" r="1.9" fill="#fff" opacity=".95"/><circle cx="63.2" cy="38.6" r="1.9" fill="#fff" opacity=".95"/>
+            <circle cx="37" cy="45" r=".9" fill="#fff" opacity=".5"/><circle cx="67" cy="45" r=".9" fill="#fff" opacity=".5"/>
+            <path id="fbBrowL${i}" d="M27 31 L43 31" stroke="${f.dark}" stroke-width="3.6" stroke-linecap="round" opacity="0"/><path id="fbBrowR${i}" d="M57 31 L73 31" stroke="${f.dark}" stroke-width="3.6" stroke-linecap="round" opacity="0"/>
+            <path id="fbMouth${i}" d="${f.smile}" fill="none" stroke="${f.dark}" stroke-width="5.2" stroke-linecap="round"/>
+            <g id="fbOpen${i}" opacity="0"><path id="fbMouthF${i}" d="${f.mouthFill}" fill="${f.dark}"/>
+              <g clip-path="url(#fbClip${i})"><ellipse id="fbTongue${i}" cx="50" cy="${f.tongueY}" rx="12" ry="7.5" fill="url(#fbT${i})"/></g></g>
+            <ellipse cx="38" cy="19" rx="25" ry="13" fill="url(#fbG${i})" transform="rotate(-18 38 19)" opacity=".7"/>
+        </svg>`;
     };
     const fbT = {};
     function paintFace(i, t) {
         const q = id => document.getElementById(id + i); if (!q('fbMouth')) return;
-        const f = faceAttrs(t);
-        q('fbFace').setAttribute('fill', f.c);
-        q('fbMouth').setAttribute('d', f.mouth); q('fbMouth').setAttribute('stroke', f.dark);
-        ['fbEyeL', 'fbEyeR'].forEach(n => { q(n).setAttribute('ry', f.eyeH); q(n).setAttribute('fill', f.dark); });
-        q('fbBrowL').setAttribute('d', `M27 ${31 + f.tilt * .4} L43 ${31 - f.tilt * .4}`); q('fbBrowR').setAttribute('d', `M57 ${31 - f.tilt * .4} L73 ${31 + f.tilt * .4}`);
-        ['fbBrowL', 'fbBrowR'].forEach(n => { q(n).setAttribute('opacity', f.brow); q(n).setAttribute('stroke', f.dark); });
-        ['fbCheekL', 'fbCheekR'].forEach(n => q(n).setAttribute('opacity', Math.min(.5, f.cheek)));
+        const f = faceAttrs(t), set = (id, k, v) => { const e = q(id); if (e) e.setAttribute(k, v); };
+        set('fbS0_', 'stop-color', f.hi); set('fbS1_', 'stop-color', f.mid); set('fbS2_', 'stop-color', f.lo);
+        set('fbRim', 'stop-color', f.rim); set('fbEd', 'stop-color', f.dark);
+        const open = f.open > 0.02;
+        set('fbMouth', 'd', f.smile); set('fbMouth', 'stroke', f.dark); set('fbMouth', 'opacity', open ? 0 : 1);
+        set('fbOpen', 'opacity', open ? 1 : 0); set('fbMouthF', 'd', f.mouthFill); set('fbMouthF', 'fill', f.dark); set('fbMouthClip', 'd', f.mouthFill); set('fbTongue', 'cy', f.tongueY);
+        ['fbEyeL', 'fbEyeR'].forEach(n => set(n, 'ry', f.eyeH));
+        set('fbBrowL', 'd', `M27 ${31 + f.tilt * .4} L43 ${31 - f.tilt * .4}`); set('fbBrowR', 'd', `M57 ${31 - f.tilt * .4} L73 ${31 + f.tilt * .4}`);
+        ['fbBrowL', 'fbBrowR'].forEach(n => { set(n, 'opacity', f.brow); set(n, 'stroke', f.dark); });
+        ['fbCheekL', 'fbCheekR'].forEach(n => set(n, 'opacity', Math.min(.32, f.cheek)));
         const rg = document.getElementById('fbRange' + i); if (rg) rg.style.setProperty('--c', f.c);
     }
     window.fbSlide = function(i, v) {
