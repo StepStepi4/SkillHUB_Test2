@@ -730,7 +730,7 @@ html.post-upd body { overflow: hidden; }
 .rz-stats b { color: var(--text-main); font-size: 16px; font-weight: 800; }
 
 /* Опитник: емодзі-повзунок */
-.fb-emo{display:flex;justify-content:center;margin:2px 0 4px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.2))}
+.fb-emo{display:flex;justify-content:center;margin:6px 0 10px}
 .fb-emo.pop{animation:fbPop .28s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes fbPop{0%{transform:scale(.7) rotate(-8deg)}100%{transform:scale(1) rotate(0)}}
 .fb-slider-val b{font-size:26px}
@@ -857,3 +857,12 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 .mc-list{background:var(--bg);opacity:1}
 .modal{background:rgba(8,12,18,.86)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .modal-content{background:var(--bg)!important;opacity:1}
+
+/* Опитник у стилі «emoji slider»: заповнена доріжка кольору оцінки, біла ручка зі свіченням */
+.fb-slider{--c:#f59e0b}
+input[type="range"].fb-slider::-webkit-slider-runnable-track{height:8px !important;opacity:1 !important;background:linear-gradient(90deg,var(--c) var(--v,50%),rgba(128,128,128,.22) var(--v,50%)) !important}
+.fb-slider::-moz-range-track{height:8px;background:rgba(128,128,128,.22)}
+.fb-slider::-moz-range-progress{height:8px;border-radius:99px;background:var(--c)}
+input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height:26px !important;margin-top:-9px !important;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.0),0 0 12px var(--c),0 2px 6px rgba(0,0,0,.25)}
+.fb-slider::-moz-range-thumb{border:3px solid var(--c);box-shadow:0 0 12px var(--c)}
+.fb-slider-val{font-weight:800;transition:color .2s}
