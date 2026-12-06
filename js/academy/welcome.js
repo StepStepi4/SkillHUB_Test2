@@ -91,15 +91,21 @@
         // Цілі та факт: дві колонки; виконане - зеленим, нуль - червоним
         const num = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.').replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : n; };
         const gAll = (u && u.goals) || {}, fAll = (u && (u.goalsFact || u.goals)) || {};
+        const gSum = { n: 0, p: 0, ok: 0 };
         const gfRows = GOAL_DEFS.map(d => {
             const goalV = gAll[d.key] ? num(gAll[d.key].goal) : null, factV = fAll[d.key] ? num(fAll[d.key].fact) : null;
             const lbl = (({ pcs: 'Кількість', uah: 'Обіг', plan: 'Виконання', eff: 'Ефект-ть', share: 'Доля', smart: 'Smart', cards: 'Картки' })[d.key]) || d.short;
             let cls = '';
             if (factV !== null && factV === 0) cls = 'zero';
             else if (goalV !== null && goalV > 0 && factV !== null && factV >= goalV) cls = 'ok';
-            return `<div class="wl-gf-r"><span class="n">${esc(lbl)}</span><span class="g${goalV === null ? ' none' : ''}">${goalV === null ? '—' : fmtGoal(d.key, gAll[d.key].goal)}</span><span class="f ${cls}">${factV === null ? '—' : fmtGoal(d.key, fAll[d.key].fact)}</span></div>`;
+            const pct = (goalV !== null && goalV > 0 && factV !== null) ? Math.max(0, factV / goalV * 100) : null;
+            if (pct !== null) { gSum.n++; gSum.p += Math.min(100, pct); if (pct >= 100) gSum.ok++; }
+            const bar = pct === null ? '' : `<i class="bar ${cls}"><b style="width:${Math.min(100, Math.round(pct))}%"></b></i>`;
+            return `<div class="wl-gf-r"><span class="n">${esc(lbl)}${bar}</span><span class="g${goalV === null ? ' none' : ''}">${goalV === null ? '—' : fmtGoal(d.key, gAll[d.key].goal)}</span><span class="f ${cls}">${factV === null ? '—' : fmtGoal(d.key, fAll[d.key].fact)}</span></div>`;
         }).join('');
-        const goalsHtml = `<div class="wl-sec">Цілі та факт</div><div class="wl-gf"><div class="wl-gf-h"><span></span><span>Ціль</span><span>Факт</span></div>${gfRows}</div>`;
+        const avg = gSum.n ? Math.round(gSum.p / gSum.n) : null;
+        const sumHtml = avg === null ? '' : `<div class="wl-gf-s"><div class="wl-ring-c ${avg >= 100 ? 'ok' : ''}" style="--p:${avg}"><span>${avg}%</span></div><div><b>Виконання цілей</b><small>${gSum.ok} з ${gSum.n} виконано</small></div></div>`;
+        const goalsHtml = `<div class="wl-sec">Цілі та факт</div><div class="wl-gf">${sumHtml}<div class="wl-gf-h"><span></span><span>Ціль</span><span>Факт</span></div>${gfRows}</div>`;
 
         const sorted = courses.slice().sort((a, b) => (a.state === 'done') - (b.state === 'done') || (a.state === 'prog' ? 0 : 1) - (b.state === 'prog' ? 0 : 1));
         const coursesHtml = courses.length

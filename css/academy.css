@@ -848,3 +848,16 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 .wl-gf-r .f.zero{background:#fee2e2;color:#b91c1c}
 [data-theme="dark"] .wl-gf-r .f.ok{background:rgba(16,185,129,.2);color:#6ee7b7}
 [data-theme="dark"] .wl-gf-r .f.zero{background:rgba(239,68,68,.2);color:#fca5a5}
+
+/* компактніше + діаграма виконання */
+.wl-gf-s{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.wl-gf-s .wl-ring-c{width:40px;height:40px}.wl-gf-s .wl-ring-c span{width:31px;height:31px;font-size:10.5px}
+.wl-gf-s .wl-ring-c.ok{--c:#10b981}
+.wl-gf-s b{display:block;font-size:13px;color:var(--text-main)}.wl-gf-s small{font-size:11px;color:var(--text-muted);font-weight:600}
+.wl-gf-h{height:26px;font-size:10px}
+.wl-gf-r{min-height:38px;font-size:13px;padding:5px 12px}
+.wl-gf-r .f{font-size:13.5px;padding:4px 2px}
+.wl-gf-r .n{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.wl-gf-r .bar{display:block;height:4px;border-radius:99px;background:rgba(128,128,128,.22);overflow:hidden;max-width:96px}
+.wl-gf-r .bar b{display:block;height:100%;border-radius:99px;background:var(--text-main)}
+.wl-gf-r .bar.ok b{background:#10b981}.wl-gf-r .bar.zero b{background:#ef4444}
