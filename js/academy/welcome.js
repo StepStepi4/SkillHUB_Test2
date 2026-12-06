@@ -88,10 +88,18 @@
         if (TC) tiles.push(`<div class="wl-tile course"><b>${fmtNum(TC.per)}</b><span>Курси</span></div>`);
         const todayHtml = '';   // блок «Ціль на сьогодні» прибрано
 
-        const goalsHtml = goals.length
-            ? `<div class="wl-sec">Мої цілі</div><div class="wl-rings">${goals.map(g => ring(g.pct, g.label,
-                g.has ? `${fmtGoal(g.key, g.fact)} з ${fmtGoal(g.key, g.goal)}` : `ціль ${fmtGoal(g.key, g.goal)}`, g.pct >= 100 ? 'ok' : (g.has && g.pct < 50 ? 'low' : ''))).join('')}</div>`
-            : `<div class="wl-sec">Поточні показники</div><div class="gl-list wl-facts">${factRows(u).map(f => `<div class="gl-row"><div class="gl-head"><span>${esc(f.label)}</span><b>${fmtGoal(f.key, f.fact)}</b></div></div>`).join('')}</div>`;
+        // Цілі та факт: дві колонки; виконане - зеленим, нуль - червоним
+        const num = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.').replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : n; };
+        const gAll = (u && u.goals) || {}, fAll = (u && (u.goalsFact || u.goals)) || {};
+        const gfRows = GOAL_DEFS.map(d => {
+            const goalV = gAll[d.key] ? num(gAll[d.key].goal) : null, factV = fAll[d.key] ? num(fAll[d.key].fact) : null;
+            const lbl = (({ pcs: 'Кількість', uah: 'Обіг', plan: 'Виконання', eff: 'Ефект-ть', share: 'Доля', smart: 'Smart', cards: 'Картки' })[d.key]) || d.short;
+            let cls = '';
+            if (factV !== null && factV === 0) cls = 'zero';
+            else if (goalV !== null && goalV > 0 && factV !== null && factV >= goalV) cls = 'ok';
+            return `<div class="wl-gf-r"><span class="n">${esc(lbl)}</span><span class="g${goalV === null ? ' none' : ''}">${goalV === null ? '—' : fmtGoal(d.key, gAll[d.key].goal)}</span><span class="f ${cls}">${factV === null ? '—' : fmtGoal(d.key, fAll[d.key].fact)}</span></div>`;
+        }).join('');
+        const goalsHtml = `<div class="wl-sec">Цілі та факт</div><div class="wl-gf"><div class="wl-gf-h"><span></span><span>Ціль</span><span>Факт</span></div>${gfRows}</div>`;
 
         const sorted = courses.slice().sort((a, b) => (a.state === 'done') - (b.state === 'done') || (a.state === 'prog' ? 0 : 1) - (b.state === 'prog' ? 0 : 1));
         const coursesHtml = courses.length
@@ -111,7 +119,7 @@
         o.innerHTML = `<div class="wl-box"><button class="wl-x" aria-label="Закрити">✕</button><div class="wl-scroll">${buildWelcome(u)}</div>
             <div class="wl-foot"><button class="btn btn-primary wl-go">До кабінету</button></div></div>`;
         o.addEventListener('click', e => {
-            if (e.target.closest('.wl-ring')) { closeWelcome(); try { switchCabinetMode('goals'); } catch (x) {} return; }
+            if (e.target.closest('.wl-ring') || e.target.closest('.wl-gf')) { closeWelcome(); try { switchCabinetMode('goals'); } catch (x) {} return; }
             if (e.target === o || e.target.closest('.wl-x') || e.target.closest('.wl-go')) closeWelcome();
         });
         document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('show'));
