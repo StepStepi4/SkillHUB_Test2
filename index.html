@@ -82,7 +82,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SkillHUB_Assistant">
     <link rel="apple-touch-icon" href="assets/brand/icon-192.png">
-    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/fonts.css" media="print" onload="this.media='all';window.__cssOk&&window.__cssOk()" onerror="this.media='all';window.__cssOk&&window.__cssOk()">
 
     <meta name="view-transition" content="same-origin">
 
@@ -120,11 +120,36 @@
     </script>
     <link rel="preload" as="script" href="js/assistant/assistant.js">
     <link rel="preload" as="script" href="js/academy/academy.js">
-    <link rel="stylesheet" href="css/assistant.css">
-    <link rel="stylesheet" href="css/richtext.css">
-    <link rel="stylesheet" href="css/academy.css">
+    <link rel="stylesheet" href="css/assistant.css" media="print" onload="this.media='all';window.__cssOk&&window.__cssOk()" onerror="this.media='all';window.__cssOk&&window.__cssOk()">
+    <link rel="stylesheet" href="css/richtext.css" media="print" onload="this.media='all';window.__cssOk&&window.__cssOk()" onerror="this.media='all';window.__cssOk&&window.__cssOk()">
+    <link rel="stylesheet" href="css/academy.css" media="print" onload="this.media='all';window.__cssOk&&window.__cssOk()" onerror="this.media='all';window.__cssOk&&window.__cssOk()">
+    <noscript><link rel="stylesheet" href="css/assistant.css"><link rel="stylesheet" href="css/academy.css"></noscript>
+    <style>
+        /* Миттєвий стартовий екран: малюється з першого кадру, навіть поки вантажаться великі CSS/JS (без чорного екрана) */
+        #bootSplash{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#f2f2f7;color:#111;transition:opacity .25s}
+        html[data-theme="dark"] #bootSplash{background:#000;color:#fff}
+        html.gate-on #bootSplash{background:#06222b;color:#fff}
+        #bootSplash img{width:84px;height:84px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+        #bootSplash i{display:inline-block;width:9px;height:9px;margin:0 4px;border-radius:50%;background:currentColor;opacity:.25;animation:bsd 1s infinite}
+        #bootSplash i:nth-child(2){animation-delay:.15s}#bootSplash i:nth-child(3){animation-delay:.3s}
+        @keyframes bsd{0%,80%,100%{opacity:.25}40%{opacity:.9}}
+        #bootSplash.off{opacity:0;pointer-events:none}
+        html.post-upd #bootSplash{display:none}
+    </style>
 </head>
 <body>
+<div id="bootSplash" aria-hidden="true"><img src="assets/brand/icon-192.png" alt=""><div><i></i><i></i><i></i></div></div>
+<script>
+    // Стартовий екран знімається, коли завантажені всі стилі й застосунок ініціалізовано (theme-ready); аварійно - через 12 c
+    (function () {
+        var left = 4, ready = false, de = document.documentElement;
+        function hide() { var s = document.getElementById('bootSplash'); if (!s) return; s.classList.add('off'); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 400); }
+        function check() { if (left <= 0 && de.classList.contains('theme-ready')) hide(); }
+        window.__cssOk = function () { left--; check(); };
+        var iv = setInterval(function () { check(); if (!document.getElementById('bootSplash')) clearInterval(iv); }, 150);
+        setTimeout(hide, 12000);
+    })();
+</script>
 
 <div id="topSearchPanel" class="top-search-panel">
     <div class="top-search-content">
