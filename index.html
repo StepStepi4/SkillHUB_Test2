@@ -99,11 +99,11 @@
     </script>
 
     <script>
-        // Запобіжник чорного екрана: якщо застосунок не ініціалізувався за 25с - скидаємо швидкий старт/SW і один раз перезавантажуємо
+        // Запобіжник чорного екрана: якщо застосунок не показав інтерфейс (window.__appAlive) за 12с - скидаємо швидкий старт/SW і один раз перезавантажуємо
         (function () {
             setTimeout(function () {
                 try {
-                    if (document.documentElement.classList.contains('theme-ready')) return;
+                    if (window.__appAlive) return;
                     document.documentElement.classList.remove('fast-boot');
                     document.documentElement.style.removeProperty('--loader-display');
                     if (sessionStorage.getItem('skillhub_wd') === '1') return;
@@ -115,7 +115,7 @@
                     if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('-' + rk + '-') !== -1; }).map(function (n) { return caches.delete(n); })); }));
                     Promise.all(p).then(done, done);
                 } catch (e) {}
-            }, 25000);
+            }, 12000);
         })();
     </script>
     <link rel="preload" as="script" href="js/assistant/assistant.js">
@@ -148,6 +148,17 @@
         window.__cssOk = function () { left--; check(); };
         var iv = setInterval(function () { check(); if (!document.getElementById('bootSplash')) clearInterval(iv); }, 150);
         setTimeout(hide, 12000);
+        // init() впав після старту (раніше лишався чорний екран без відновлення): показуємо лоадер з помилкою і кнопкою перезапуску
+        window.__initFail = function (e) {
+            try {
+                console.error('init failed', e); window.__initFailed = true;
+                de.classList.remove('fast-boot'); de.style.removeProperty('--loader-display'); hide();
+                var l = document.getElementById('appLoader'); if (!l) return;
+                l.classList.remove('hidden'); l.style.display = 'flex'; l.style.opacity = '1'; l.style.pointerEvents = 'auto';
+                var t = document.getElementById('mainLoaderText');
+                if (t) t.innerHTML = 'Помилка запуску. <a href="#" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Перезапустити</a>';
+            } catch (x) {}
+        };
     })();
 </script>
 

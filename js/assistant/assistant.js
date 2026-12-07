@@ -1438,6 +1438,7 @@
         _hudHideT = setTimeout(forceHideLoader, 420);
     }
     function forceHideLoader() {
+        if (window.__initFailed) return;
         clearTimeout(_hudHideT);
         const l = document.getElementById('appLoader');
         if (!l) return;
@@ -1456,6 +1457,7 @@
     }
     window.hudSet = hudSet;
     function showBlockingLoader() {
+        window.__appAlive = true;
         document.documentElement.classList.remove('fast-boot');
         const l = document.getElementById('appLoader');
         l.classList.remove('hidden');
@@ -1465,6 +1467,7 @@
     }
 
     function renderAllFromDb() {
+        window.__appAlive = true;
         window.buildServiceSearchList();
         enableUI();
         window.populateFilters();
@@ -3125,7 +3128,7 @@ window.saveStore = function() {
         });
     };
 
-    init();
+    init().catch(e => { if (window.__initFail) window.__initFail(e); });
 
     // Перевірка цілісності офлайн-кешу: Service Worker звіряє файли з переліком і докачує відсутні
     window.verifyAppCache = function(timeoutMs) {
