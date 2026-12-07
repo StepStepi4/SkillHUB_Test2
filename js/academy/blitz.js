@@ -167,6 +167,13 @@
                 if (!cur || cur.score < a[0]) { h[k] = { score: a[0], correct: a[1], total: a[2], tries: a[3] }; changed = true; }
             });
             if (changed) lsSet(histKey(u), JSON.stringify(h));
+            // дні, які є лише на пристрої (зроблені до оновлення сервера) - дозавантажуємо на сервер, щоб пережили перевстановлення
+            try {
+                Object.keys(h).sort().slice(-14).forEach(k => {
+                    if (res.d[k] || !h[k] || k === today()) return;
+                    enqueue({ action: 'blitz_save', date: k, score: h[k].score, correct: h[k].correct, total: h[k].total, tries: h[k].tries || 1 });
+                });
+            } catch (e) {}
             const t = res.d[today()];
             if (t && !(rec(u) || {}).done) { lsSet(key(u), JSON.stringify({ d: today(), tries: t[3] || 1, done: true, score: t[0], correct: t[1], total: t[2], cheat: false })); changed = true; }
             if (changed) { try { renderWeek(); } catch (e) {} if (t && $('blitzIntro')) { closeIntro(); afterBlitz(); } }
