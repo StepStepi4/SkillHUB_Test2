@@ -120,7 +120,7 @@
     const PCTK = k => k === 'eff' || k === 'share' || k === 'plan';
 
     function draw(data) {
-        const rows = data.rows, COLS = data.cols, edu = data.edu, PAD = 28, RH = 42, HH = 46, HB = 132, TH = 68, TG = 12;
+        const rows = data.rows, COLS = data.cols, edu = data.edu, PAD = 28, RH = 46, HH = 48, HB = 132, TH = 68, TG = 12;
         const tw = COLS.reduce((a, c) => a + c.w, 0), W = tw + PAD * 2;
         const tilesH = TH * 2 + TG, tableY = HB - 22 + tilesH + 22;
         const H = tableY + HH + rows.length * RH + RH + 8 + 56 + PAD;
@@ -151,10 +151,11 @@
         const kw = (tw - 3 * 14) / 4;
         tiles.forEach((k, i) => {
             const x = PAD + (i % 4) * (kw + 14), y = HB - 22 + Math.floor(i / 4) * (TH + TG);
-            const bg = k[2] === 'g' ? GREEN : k[2] === 'r' ? RED : '#ffffff', fg = k[2] === 'g' ? GREEN_T : k[2] === 'r' ? RED_T : '#0b1f3a';
-            ctx.save(); ctx.shadowColor = 'rgba(15,30,60,.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; ctx.fillStyle = bg; rr(ctx, x, y, kw, TH, 12); ctx.fill(); ctx.restore();
-            T(k[0].toUpperCase(), x + 14, y + 19, '700 11px ' + FONT, '#6b7488');
-            T(k[1], x + 14, y + 46, '800 23px ' + FONT, fg);
+            const fg = k[2] === 'g' ? GREEN_T : k[2] === 'r' ? RED_T : '#0b1f3a', acc = k[2] === 'g' ? '#16a34a' : k[2] === 'r' ? '#dc2626' : '#cbd5e6';
+            ctx.save(); ctx.shadowColor = 'rgba(15,30,60,.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; ctx.fillStyle = '#ffffff'; rr(ctx, x, y, kw, TH, 12); ctx.fill(); ctx.restore();
+            ctx.save(); rr(ctx, x, y, kw, TH, 12); ctx.clip(); ctx.fillStyle = acc; ctx.fillRect(x, y, 5, TH); ctx.restore();   // кольоровий маркер зліва - плитка лишається білою
+            T(k[0].toUpperCase(), x + 18, y + 19, '700 11px ' + FONT, '#6b7488');
+            T((k[2] === 'g' ? '✓ ' : '') + k[1], x + 18, y + 46, '800 23px ' + FONT, fg);
             if (k[3] !== undefined && k[3] !== null) bar(ctx, x + kw - 100, y + 40, 86, k[3]);   // шкала виконання плану
         });
 
@@ -182,10 +183,26 @@
             else if (c.k === 'avg') txt = r.avg !== null && r.avg !== undefined ? Math.round(r.avg) + '%' : '—';
             else if (c.k === 'attempts') txt = r.att ? String(r.att) : '—';
             else if (c.k === 'time') txt = r.secs ? dur(r.secs) : '—';
-            if (tn) { ctx.fillStyle = tn === 'g' ? GREEN : RED; ctx.fillRect(cx0, y0, c.w, RH - 1); }
             const col = tn === 'g' ? GREEN_T : tn === 'r' ? RED_T : (txt === '—' ? '#b0b7c6' : '#111827');
-            if (c.m === 'exec' && pct !== null) { T(txt, cx, mid - 6, '800 14px ' + FONT, col, 'center'); bar(ctx, cx0 + 22, mid + 10, c.w - 44, pct); }
-            else T(txt, cx, mid, '700 13.5px ' + FONT, col, 'center');
+            // колір - лише «таблетка» навколо значення (не вся комірка): рядки не зливаються, зелений/червоний не змішуються
+            const pill = (w, yy, h) => { ctx.fillStyle = tn === 'g' ? GREEN : RED; rr(ctx, cx - w / 2, yy - h / 2, w, h, h / 2); ctx.fill(); };
+            if (c.m === 'exec' && pct !== null) {
+                const lab = (tn === 'g' ? '✓ ' : '') + txt; ctx.font = '800 14px ' + FONT; const w = ctx.measureText(lab).width + 20;
+                if (tn) pill(w, mid - 6, 24);
+                T(lab, cx, mid - 6, '800 14px ' + FONT, col, 'center'); bar(ctx, cx0 + 22, mid + 11, c.w - 44, pct);
+            } else if (c.m === 'gf' && txt !== '—') {
+                const o = r.g[c.k], gs = o.goal === null ? '—' : fmt(o.goal) + (PCTK(c.k) ? '%' : ''), fs = o.fact === null ? '—' : fmt(o.fact) + (SUF[c.k] || '');
+                const fG = '600 12.5px ' + FONT, fF = '800 14px ' + FONT, fS = '500 13px ' + FONT, pre = tn === 'g' ? '✓ ' : '';
+                ctx.font = fG; const w1 = ctx.measureText(gs).width; ctx.font = fS; const w2 = ctx.measureText('  /  ').width; ctx.font = fF; const w3 = ctx.measureText(pre + fs).width;
+                const tot = w1 + w2 + w3; if (tn) pill(tot + 22, mid, 28);
+                let px = cx - tot / 2;
+                T(gs, px, mid, fG, tn ? col : '#7b8497', 'left'); px += w1;                 // ціль - приглушена
+                T('  /  ', px, mid, fS, '#c0c7d4', 'left'); px += w2;
+                T(pre + fs, px, mid, fF, col, 'left');                                        // факт - жирний
+            } else {
+                if (tn) { ctx.font = '800 13.5px ' + FONT; pill(ctx.measureText((tn === 'g' ? '✓ ' : '') + txt).width + 22, mid, 28); }
+                T((tn === 'g' ? '✓ ' : '') + txt, cx, mid, (tn ? '800 ' : '700 ') + '13.5px ' + FONT, col, 'center');
+            }
         };
         const drawRow = (r, y0) => {
             let cx0 = PAD;
@@ -198,8 +215,9 @@
         };
         const tableTop = y; let zi = 0;
         rows.forEach(r => {
-            ctx.fillStyle = r.head ? '#dbe5f5' : (zi++ % 2 ? '#eef1f7' : '#ffffff'); if (r.head) zi = 0;
-            ctx.fillRect(PAD, y, tw, RH); ctx.fillStyle = r.head ? '#9db3d6' : '#d3d9e6'; ctx.fillRect(PAD, y + RH - 1, tw, 1);
+            ctx.fillStyle = r.head ? '#e3eaf7' : (zi++ % 2 ? '#f6f8fc' : '#ffffff'); if (r.head) zi = 0;
+            ctx.fillRect(PAD, y, tw, RH); ctx.fillStyle = r.head ? '#8fa7cf' : '#e2e7f0'; ctx.fillRect(PAD, y + RH - 1, tw, r.head ? 2 : 1);
+            let vx = PAD; ctx.fillStyle = 'rgba(15,30,60,.06)'; COLS.forEach((c, ci) => { vx += c.w; if (ci < COLS.length - 1) ctx.fillRect(vx - 1, y + 6, 1, RH - 12); });   // тонкі розділювачі колонок
             drawRow(r, y); y += RH;
         });
         ctx.strokeStyle = '#c3cbdc'; ctx.lineWidth = 1; ctx.strokeRect(PAD + .5, tableTop + .5, tw - 1, rows.length * RH - 1);
@@ -207,7 +225,7 @@
         y += 8; ctx.fillStyle = '#c7d3ea'; rr(ctx, PAD, y, tw, RH, 8); ctx.fill(); drawRow(data.total, y); y += RH + 22;
         ctx.strokeStyle = '#7f95bd'; ctx.lineWidth = 1.5; rr(ctx, PAD, y - 22 - RH, tw, RH, 8); ctx.stroke();
         let lx = PAD;
-        [[GREEN, 'ціль / план закрито'], [RED, 'нуль']].forEach(l => { ctx.fillStyle = l[0]; rr(ctx, lx, y - 8, 22, 16, 4); ctx.fill(); T(l[1], lx + 30, y, '600 12px ' + FONT, '#5b6579'); lx += 190; });
+        [[GREEN, GREEN_T, '✓ ціль / план закрито'], [RED, RED_T, 'нуль']].forEach(l => { ctx.font = '700 12px ' + FONT; const w = ctx.measureText(l[2]).width + 20; ctx.fillStyle = l[0]; rr(ctx, lx, y - 11, w, 22, 11); ctx.fill(); T(l[2], lx + 10, y, '700 12px ' + FONT, l[1]); lx += w + 14; });
         T('Формат «ціль / факт»,  Виконання плану = факт ÷ план', lx + 10, y, '500 12px ' + FONT, '#7b8497');
         T('SkillHUB Academy', W - PAD, y, '700 12px ' + FONT, '#9aa3b5', 'right');
         return cv;
