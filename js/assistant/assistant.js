@@ -179,12 +179,6 @@
         data.trainingData = data.trainingData || [];
         data.skillHubButtons = data.skillHubButtons || [];
         data.sellerRatings = data.sellerRatings || [];
-        // кнопка «Рейтинг регіону» не повинна зникати, якщо дані рейтингу є, а рядка кнопки в таблиці немає
-        try {
-            if (data.sellerRatings.length && !data.skillHubButtons.some(b => String(b.link).trim() === '%' || /рейтинг/i.test(String(b.name || '')))) {
-                data.skillHubButtons.push({ emoji: '🏆', name: 'Рейтинг регіону', desc: 'Лідери регіону за номінаціями', link: '%' });
-            }
-        } catch (e) {}
         data.news = Array.isArray(data.news) ? data.news : [];
         data.contest = (data.contest && typeof data.contest === 'object') ? { active: !!data.contest.active, showTable: !!data.contest.showTable } : { active: false, showTable: false };
         data.topSellers = Array.isArray(data.topSellers) ? data.topSellers : [];
