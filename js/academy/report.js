@@ -226,31 +226,82 @@
         const o = $('mgrReportOverlay'); if (o) o.remove();
     }
     function toast(msg) { const b = $('mgrRepCopy'); if (b) { b.textContent = msg; } }
-    // Звіт віддається ФАЙЛОМ (PNG): системне меню «Поділитися» (Telegram тощо), якщо недоступне - завантаження файлу
-    function fileName() {
+    // ---- Віддача звіту ----
+    // 1) «Файлом»: PDF із вбудованим РОДОВИМ зображенням (без втрат). Telegram надсилає PDF як документ - без стиснення.
+    //    Системне меню «Поділитися» передає файл напряму (на диск нічого не зберігається); якщо його немає - завантаження.
+    // 2) «Копіювати»: PNG у буфер обміну (як зображення; Telegram сам його стискає - обмеження месенджера).
+    function fileBase() {
         const d = new Date(), f = x => String(x).padStart(2, '0');
-        return `Звіт_${d.getFullYear()}-${f(d.getMonth() + 1)}-${f(d.getDate())}_${f(d.getHours())}${f(d.getMinutes())}.png`;
+        return `Звіт_${d.getFullYear()}-${f(d.getMonth() + 1)}-${f(d.getDate())}_${f(d.getHours())}${f(d.getMinutes())}`;
+    }
+    async function deflate(u8) {
+        const cs = new CompressionStream('deflate'), w = cs.writable.getWriter();
+        w.write(u8); w.close();
+        return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    }
+    // PDF без залежностей: одна сторінка, зображення RGB 8 біт (Flate + PNG-предиктор), масштаб 150 dpi
+    async function makePdf(cv) {
+        const W = cv.width, H = cv.height, id = cv.getContext('2d').getImageData(0, 0, W, H).data;
+        const raw = new Uint8Array(H * (W * 3 + 1));
+        let o = 0;
+        for (let y = 0; y < H; y++) {
+            raw[o++] = 0;                                              // фільтр рядка: None
+            for (let x = 0, i = y * W * 4; x < W; x++, i += 4) {
+                const a = id[i + 3] / 255;                              // прозорість -> на білий
+                raw[o++] = Math.round(id[i] * a + 255 * (1 - a)); raw[o++] = Math.round(id[i + 1] * a + 255 * (1 - a)); raw[o++] = Math.round(id[i + 2] * a + 255 * (1 - a));
+            }
+        }
+        const z = await deflate(raw), k = 72 / 150, pw = (W * k).toFixed(2), ph = (H * k).toFixed(2), enc = new TextEncoder(), parts = [], offs = [];
+        let pos = 0; const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; };
+        put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+        const obj = (n, body) => { offs[n] = pos; put(`${n} 0 obj\n${body}\nendobj\n`); };
+        obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+        obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+        obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+        offs[4] = pos; put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${W} >> /Length ${z.length} >>\nstream\n`); put(z); put('\nendstream\nendobj\n');
+        const cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+        obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+        const xr = pos; let t = 'xref\n0 6\n0000000000 65535 f \n';
+        for (let n = 1; n <= 5; n++) t += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+        put(t + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+        return new Blob(parts, { type: 'application/pdf' });
+    }
+    function pngBlob(cv) { return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png')); }
+    function setBtns(dis) { ['mgrRepFile', 'mgrRepCopy'].forEach(i => { const b = $(i); if (b) b.disabled = dis; }); }
+    function say(id, msg, keep) { const b = $(id); if (!b) return; if (!b.dataset.t) b.dataset.t = b.textContent; b.textContent = msg; if (!keep) setTimeout(() => { if (b.isConnected) b.textContent = b.dataset.t; }, 2200); }
+    async function shareOrSave(blob, name, type, btnId) {
+        try {
+            const file = new File([blob], name, { type: type });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Звіт SkillHUB' }); say(btnId, 'Готово ✓'); setBtns(false); return true; }
+        } catch (e) { if (e && e.name === 'AbortError') { setBtns(false); return true; } }
+        try {
+            const u = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(u), 30000); say(btnId, 'Файл збережено ✓'); setBtns(false); return true;
+        } catch (e) { return false; }
+    }
+    async function sendFile() {
+        const cv = _canvas; if (!cv) return;
+        setBtns(true); say('mgrRepFile', 'Готую файл…', true);
+        try {
+            let blob, name;
+            if (window.CompressionStream) { blob = await makePdf(cv); name = fileBase() + '.pdf'; }
+            else { blob = await pngBlob(cv); name = fileBase() + '.png'; }
+            if (!(await shareOrSave(blob, name, blob.type, 'mgrRepFile'))) { say('mgrRepFile', 'Не вдалося'); setBtns(false); }
+        } catch (e) { say('mgrRepFile', 'Помилка файлу'); setBtns(false); }
     }
     async function copyImage() {
         const cv = _canvas; if (!cv) return;
-        const btn = $('mgrRepCopy'); btn.disabled = true;
-        let blob;
-        try { blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png')); }
-        catch (e) { toast('Не вдалося створити файл'); btn.disabled = false; return; }
-        const name = fileName();
+        setBtns(true);
+        const blobP = pngBlob(cv);
         try {
-            const file = new File([blob], name, { type: 'image/png' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: 'Звіт SkillHUB' });
-                toast('Готово ✓'); setTimeout(cleanup, 600); return;
-            }
-        } catch (e) { if (e && e.name === 'AbortError') { btn.disabled = false; return; } }
-        try {                                                // запасний шлях: звичайне завантаження файлу
-            const u = URL.createObjectURL(blob), a = document.createElement('a');
-            a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(u), 30000);
-            toast('Файл збережено ✓'); setTimeout(cleanup, 1200);
-        } catch (e) { toast('Утримуйте зображення → «Зберегти»'); btn.disabled = false; }
+            if (!(navigator.clipboard && window.ClipboardItem)) throw new Error('noclip');
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]);
+            say('mgrRepCopy', 'Скопійовано ✓'); setBtns(false);
+        } catch (e) {
+            try { if (await shareOrSave(await blobP, fileBase() + '.png', 'image/png', 'mgrRepCopy')) return; } catch (e2) {}
+            say('mgrRepCopy', 'Утримуйте зображення → «Копіювати»'); setBtns(false);
+        }
     }
 
     let _mode = 'all', _type = 'stat', _view = 'full';
@@ -276,12 +327,13 @@
         o.innerHTML = `<div class="mr-box"><div class="mr-head"><b>Звіт</b><button class="mr-x" aria-label="Закрити">✕</button></div>
             <div class="mr-seg" id="mgrRepType"><button data-t="stat" class="on">Статистика</button><button data-t="edu">Навчання</button></div>
             ${sel}${view}<div class="mr-scroll"><img alt="Звіт"></div>
-            <div class="mr-foot"><button class="btn btn-primary" id="mgrRepCopy">Отримати файлом</button></div></div>`;
+            <div class="mr-foot"><button class="btn btn-primary" id="mgrRepFile">📎 Отримати файлом</button><button class="btn btn-secondary" id="mgrRepCopy">Копіювати зображення</button></div></div>`;
         o.addEventListener('click', e => { if (e.target === o || e.target.closest('.mr-x')) cleanup(); });
         document.body.appendChild(o);
         const img = o.querySelector('img'), redraw = () => { if (render()) showImage(_canvas, img); };
         const syncView = () => { const v = $('mgrRepView'); if (v) v.style.display = _mode === 'all' ? '' : 'none'; };
         showImage(_canvas, img); syncView();
+        $('mgrRepFile').addEventListener('click', sendFile);
         $('mgrRepCopy').addEventListener('click', copyImage);
         o.querySelectorAll('#mgrRepType button').forEach(b => b.addEventListener('click', () => { _type = b.dataset.t; o.querySelectorAll('#mgrRepType button').forEach(x => x.classList.toggle('on', x === b)); redraw(); }));
         o.querySelectorAll('#mgrRepView button').forEach(b => b.addEventListener('click', () => { _view = b.dataset.v; o.querySelectorAll('#mgrRepView button').forEach(x => x.classList.toggle('on', x === b)); redraw(); }));

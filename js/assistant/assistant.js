@@ -179,6 +179,12 @@
         data.trainingData = data.trainingData || [];
         data.skillHubButtons = data.skillHubButtons || [];
         data.sellerRatings = data.sellerRatings || [];
+        // кнопка «Рейтинг регіону» не повинна зникати, якщо дані рейтингу є, а рядка кнопки в таблиці немає
+        try {
+            if (data.sellerRatings.length && !data.skillHubButtons.some(b => String(b.link).trim() === '%' || /рейтинг/i.test(String(b.name || '')))) {
+                data.skillHubButtons.push({ emoji: '🏆', name: 'Рейтинг регіону', desc: 'Лідери регіону за номінаціями', link: '%' });
+            }
+        } catch (e) {}
         data.news = Array.isArray(data.news) ? data.news : [];
         data.contest = (data.contest && typeof data.contest === 'object') ? { active: !!data.contest.active, showTable: !!data.contest.showTable } : { active: false, showTable: false };
         data.topSellers = Array.isArray(data.topSellers) ? data.topSellers : [];
@@ -1336,10 +1342,10 @@
                     <div class="rating-rank">${rankDisplay}</div>
                     <div class="rating-info">
                         <div class="rating-header-row">
-                            <span class="rating-name">${item.name}</span>
+                            <span class="rating-name">${item.name}${item.achievement ? `<span class="rating-ach" title="${window.escapeHTML(item.achName || item.achievement)}">${item.achCode ? `<img src="assets/achievements/${window.escapeHTML(item.achCode)}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'🏅'}))">` : '<i>🏅</i>'}</span>` : ''}</span>
                             <span class="rating-score">${item.result}</span>
                         </div>
-                        <div class="rating-desc">${item.nomination}</div>
+                        <div class="rating-desc">${item.nomination}${item.achievement && (item.achName || item.achievement) ? ` · 🏅 ${window.escapeHTML(item.achName || item.achievement)}` : ''}</div>
                     </div>
                 </div>`;
             });
