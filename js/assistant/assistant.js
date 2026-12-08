@@ -601,7 +601,8 @@
             html += `<div class="top-sec tp"><div class="top-nom">${safeText(nm)}</div>`;
             g.forEach(t => {
                 const you = meKey && topNorm(t.name) === meKey, pl = t.place, n2 = String(pl).padStart(2, '0');
-                const badge = t.ach ? `<img class="tp-badge" src="assets/achievements/${safeText(t.ach)}.webp" onerror="this.style.display='none'" alt="">` : '';
+                const ai = (t.achInfo && t.achInfo.length) ? t.achInfo : String(t.ach || '').split(/[,;\s]+/).filter(Boolean).map(c => ({ code: c, name: '', desc: '' }));
+                const badge = ai.map(a => `<button type="button" class="tp-badge-btn" onclick="event.stopPropagation();window.openAchPop('${safeText(a.code)}','${safeText(a.name).replace(/'/g, '&#39;')}','${safeText(a.desc).replace(/'/g, '&#39;')}')" aria-label="Відзнака"><img class="tp-badge" src="assets/achievements/${safeText(a.code)}.webp" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'tp-badge-fb',textContent:'🏅'}))" alt=""></button>`).join('');
                 html += `<div class="tp-row p${pl <= 3 ? pl : 'x'}${you ? ' you' : ''}" style="animation-delay:${Math.min(pl, 8) * 60}ms">
                     <div class="tp-num"><span>${n2}</span></div>
                     <div class="tp-body"><div class="tp-nm">${safeText(t.name)}${you ? '<em>Ви</em>' : ''}</div><div class="tp-line"></div><div class="tp-st">${safeText(t.store)}</div></div>
@@ -612,6 +613,15 @@
         if (!noms.length) html += '<div class="news-empty">Рейтинг поки порожній</div>';
         html += '<div class="top-foot">За місця в ТОПі нараховуються відзнаки в Академії</div></div>';
         safeUpdateHTML('modalBody', html);
+    };
+    // Збільшена відзнака з описом (тап по мініатюрі в рейтингу)
+    window.openAchPop = function(code, name, desc) {
+        const old = document.getElementById('achPop'); if (old) old.remove();
+        const d = document.createElement('div'); d.id = 'achPop'; d.className = 'ach-pop';
+        d.innerHTML = `<div class="ach-pop-card" role="dialog"><img src="assets/achievements/${safeText(code)}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ach-pop-fb',textContent:'🏅'}))"><div class="ach-pop-name">${safeText(name) || 'Відзнака'}</div>${desc ? `<div class="ach-pop-desc">${safeText(desc)}</div>` : ''}<button type="button" class="ach-pop-ok">Закрити</button></div>`;
+        const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); };
+        d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('ach-pop-ok')) close(); });
+        document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
     };
     window.openContest = function() {
         document.getElementById('modalTitle').innerHTML = '🏆 Рейтинг ТОП продавців регіону';

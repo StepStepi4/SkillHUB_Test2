@@ -752,7 +752,7 @@ input[type="range"].fb-slider::-webkit-slider-thumb{-webkit-appearance:none;widt
 .top-tabs button{flex:1;border:0;border-radius:11px;padding:9px 6px;font:700 13px inherit;font-family:inherit;color:var(--text-muted);background:transparent;cursor:pointer;transition:.2s}
 .top-tabs button.on{background:var(--card-bg);color:var(--text-main);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .top-sec{background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:14px 10px 10px;overflow:hidden}
-.top-nom{text-align:center;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
+.top-nom{text-align:left;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
 .top-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-items:end}
 .top-pod{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 4px 0;border-radius:16px 16px 0 0;min-width:0;animation:topUp .5s cubic-bezier(.2,.8,.2,1) both}
 .top-pod.empty{visibility:hidden}
@@ -813,7 +813,7 @@ input[type="range"].fb-slider::-webkit-slider-thumb{border-color:var(--c,#999) !
 .tp-line{margin:3px 0 2px;width:24px}
 .tp-st{font-size:10.5px}
 .tp-res{font-size:13px}
-.tp-badge{width:26px;height:26px}
+.tp-badge{width:34px;height:34px}
 .tp-right{gap:2px}
 
 /* ===== Порівняння сервісів ===== */
@@ -869,3 +869,17 @@ input[type="range"].fb-slider::-webkit-slider-runnable-track{height:8px !importa
 input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height:26px !important;margin-top:-9px !important;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.0),0 0 12px var(--c),0 2px 6px rgba(0,0,0,.25)}
 .fb-slider::-moz-range-thumb{border:3px solid var(--c);box-shadow:0 0 12px var(--c)}
 .fb-slider-val{font-weight:800;transition:color .2s}
+
+/* мініатюри відзнак у рейтингу + збільшення з описом */
+.tp-badge-btn{border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex}
+.tp-right{flex-direction:column;align-items:flex-end}
+.tp-badge-fb{font-style:normal;font-size:22px;line-height:26px}
+.ach-pop{position:fixed;inset:0;z-index:1000300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,15,25,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
+.ach-pop.on{opacity:1}
+.ach-pop-card{width:100%;max-width:340px;background:var(--card-bg,#fff);color:var(--text-main,#111);border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);transform:scale(.85);transition:transform .22s cubic-bezier(.2,1.2,.4,1)}
+.ach-pop.on .ach-pop-card{transform:scale(1)}
+.ach-pop-card img{width:168px;height:168px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.3))}
+.ach-pop-fb{font-size:96px;line-height:168px}
+.ach-pop-name{font-size:19px;font-weight:800;margin:10px 0 6px}
+.ach-pop-desc{font-size:14.5px;line-height:1.45;color:var(--text-muted,#6b7488);margin-bottom:6px}
+.ach-pop-ok{margin-top:14px;width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;background:var(--text-main,#111);color:var(--card-bg,#fff);cursor:pointer}
