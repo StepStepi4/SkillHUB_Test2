@@ -226,22 +226,31 @@
         const o = $('mgrReportOverlay'); if (o) o.remove();
     }
     function toast(msg) { const b = $('mgrRepCopy'); if (b) { b.textContent = msg; } }
+    // Звіт віддається ФАЙЛОМ (PNG): системне меню «Поділитися» (Telegram тощо), якщо недоступне - завантаження файлу
+    function fileName() {
+        const d = new Date(), f = x => String(x).padStart(2, '0');
+        return `Звіт_${d.getFullYear()}-${f(d.getMonth() + 1)}-${f(d.getDate())}_${f(d.getHours())}${f(d.getMinutes())}.png`;
+    }
     async function copyImage() {
         const cv = _canvas; if (!cv) return;
         const btn = $('mgrRepCopy'); btn.disabled = true;
-        const blobP = new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+        let blob;
+        try { blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png')); }
+        catch (e) { toast('Не вдалося створити файл'); btn.disabled = false; return; }
+        const name = fileName();
         try {
-            if (!(navigator.clipboard && window.ClipboardItem)) throw new Error('noclip');
-            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]);
-            toast('Скопійовано ✓');
-            setTimeout(cleanup, 900);                       // після копіювання нічого не залишається
-        } catch (e) {
-            try {                                            // запасний шлях: системне меню «Поділитися» (без збереження)
-                const blob = await blobP, file = new File([blob], 'report.png', { type: 'image/png' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); cleanup(); return; }
-            } catch (e2) { if (e2 && e2.name === 'AbortError') { btn.disabled = false; return; } }
-            toast('Утримуйте зображення → «Скопіювати»'); btn.disabled = false;
-        }
+            const file = new File([blob], name, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: 'Звіт SkillHUB' });
+                toast('Готово ✓'); setTimeout(cleanup, 600); return;
+            }
+        } catch (e) { if (e && e.name === 'AbortError') { btn.disabled = false; return; } }
+        try {                                                // запасний шлях: звичайне завантаження файлу
+            const u = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(u), 30000);
+            toast('Файл збережено ✓'); setTimeout(cleanup, 1200);
+        } catch (e) { toast('Утримуйте зображення → «Зберегти»'); btn.disabled = false; }
     }
 
     let _mode = 'all', _type = 'stat', _view = 'full';
@@ -267,7 +276,7 @@
         o.innerHTML = `<div class="mr-box"><div class="mr-head"><b>Звіт</b><button class="mr-x" aria-label="Закрити">✕</button></div>
             <div class="mr-seg" id="mgrRepType"><button data-t="stat" class="on">Статистика</button><button data-t="edu">Навчання</button></div>
             ${sel}${view}<div class="mr-scroll"><img alt="Звіт"></div>
-            <div class="mr-foot"><button class="btn btn-primary" id="mgrRepCopy">Копіювати звіт</button></div></div>`;
+            <div class="mr-foot"><button class="btn btn-primary" id="mgrRepCopy">Отримати файлом</button></div></div>`;
         o.addEventListener('click', e => { if (e.target === o || e.target.closest('.mr-x')) cleanup(); });
         document.body.appendChild(o);
         const img = o.querySelector('img'), redraw = () => { if (render()) showImage(_canvas, img); };
