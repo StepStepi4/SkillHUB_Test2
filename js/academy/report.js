@@ -151,11 +151,10 @@
         const kw = (tw - 3 * 14) / 4;
         tiles.forEach((k, i) => {
             const x = PAD + (i % 4) * (kw + 14), y = HB - 22 + Math.floor(i / 4) * (TH + TG);
-            const fg = k[2] === 'g' ? GREEN_T : k[2] === 'r' ? RED_T : '#0b1f3a', acc = k[2] === 'g' ? '#16a34a' : k[2] === 'r' ? '#dc2626' : '#cbd5e6';
+            const fg = k[2] === 'g' ? GREEN_T : k[2] === 'r' ? RED_T : '#0b1f3a';
             ctx.save(); ctx.shadowColor = 'rgba(15,30,60,.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; ctx.fillStyle = '#ffffff'; rr(ctx, x, y, kw, TH, 12); ctx.fill(); ctx.restore();
-            ctx.save(); rr(ctx, x, y, kw, TH, 12); ctx.clip(); ctx.fillStyle = acc; ctx.fillRect(x, y, 5, TH); ctx.restore();   // кольоровий маркер зліва - плитка лишається білою
-            T(k[0].toUpperCase(), x + 18, y + 19, '700 11px ' + FONT, '#6b7488');
-            T((k[2] === 'g' ? '✓ ' : '') + k[1], x + 18, y + 46, '800 23px ' + FONT, fg);
+            T(k[0].toUpperCase(), x + 14, y + 19, '700 11px ' + FONT, '#6b7488');
+            T((k[2] === 'g' ? '✓ ' : '') + k[1], x + 14, y + 46, '800 23px ' + FONT, fg);
             if (k[3] !== undefined && k[3] !== null) bar(ctx, x + kw - 100, y + 40, 86, k[3]);   // шкала виконання плану
         });
 
