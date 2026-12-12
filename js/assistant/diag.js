@@ -407,7 +407,7 @@
         await step(rep, 'Академія продавця: цілі та виконання', async () => {
             const r = await window.Academy.diagPost('edu', {}); if (!r || !r.success) return { value: 'помилка ' + (r && r.code), status: 'err' };
             const sellers = ((r.educationData && r.educationData.users) || []).filter(u => /продав/i.test(u.role || ''));
-            let withGoals = 0, withFacts = 0, odd = 0, full = 0, rows = 0;
+            let withGoals = 0, withFacts = 0, odd = 0, full = 0, rows = 0; const oddEx = [];
             sellers.forEach(u => {
                 if (u.goals) withGoals++;
                 const g = u.goals || u.goalsFact || {}; let any = false;
@@ -415,12 +415,15 @@
                     const o = g[d.key]; if (!o) return; rows++;
                     if (o.fact !== null && o.fact !== undefined && o.fact !== '') any = true;
                     const done = o.done;
-                    if (o.goal > 0 && o.fact != null && o.fact !== '' && (done == null || isNaN(done) || Math.abs(done - Math.round(o.fact / o.goal * 100)) > 1)) odd++;
+                    if (o.goal > 0 && o.fact != null && o.fact !== '' && o.fact !== undefined) {
+                        const calc = o.fact / o.goal * 100, bad = done == null || isNaN(done) || (Math.abs(done - calc) > 1.5 && !(done >= 99.5 && done <= 100.5 && calc >= 100));   // «обрізання» на 100% - не розбіжність
+                        if (bad) { odd++; if (oddEx.length < 4 && !oddEx.some(x => x.k === d.key)) oddEx.push({ k: d.key, g: o.goal, f: o.fact, d: done == null || isNaN(done) ? 'порожньо' : done }); }
+                    }
                     if (done >= 100) full++;
                 });
                 if (any) withFacts++;
             });
-            return { value: 'із цілями ' + withGoals + ', з фактом ' + withFacts + ', показників виконано на 100% ' + full + ', розбіжностей у % ' + odd, status: odd ? 'warn' : sellers.length && !withFacts ? 'warn' : 'ok', detail: odd ? 'Відсоток виконання не збігається з фактом/ціллю — перевірте формули в таблиці' : (sellers.length && !withFacts ? 'У продавців немає фактичних показників' : '') };
+            return { value: 'із цілями ' + withGoals + ', з фактом ' + withFacts + ', показників виконано на 100% ' + full + ', розбіжностей у % ' + odd, status: odd ? 'warn' : sellers.length && !withFacts ? 'warn' : 'ok', detail: odd ? 'Відсоток виконання не збігається з фактом/ціллю — перевірте формули в таблиці' + (oddEx.length ? '. Приклади (показник: ціль / факт / % у таблиці): ' + oddEx.map(x => x.k + ': ' + x.g + ' / ' + x.f + ' / ' + x.d).join('; ') : '') : (sellers.length && !withFacts ? 'У продавців немає фактичних показників' : '') };
         });
 
         /* Сервер: результати його власної діагностики */
