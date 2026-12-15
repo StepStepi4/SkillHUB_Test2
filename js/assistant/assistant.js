@@ -603,7 +603,7 @@
                 const you = meKey && topNorm(t.name) === meKey, pl = t.place, n2 = String(pl).padStart(2, '0');
                 const ai = (t.achInfo && t.achInfo.length) ? t.achInfo : String(t.ach || '').split(/[,;\s]+/).filter(Boolean).map(c => ({ code: c, name: '', desc: '' }));
                 const badge = ai.map(a => `<button type="button" class="tp-badge-btn" onclick="event.stopPropagation();window.openAchPop('${safeText(a.code)}','${safeText(a.name).replace(/'/g, '&#39;')}','${safeText(a.desc).replace(/'/g, '&#39;')}')" aria-label="Відзнака"><img class="tp-badge" src="assets/achievements/${safeText(a.code)}.webp" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'tp-badge-fb',textContent:'🏅'}))" alt=""></button>`).join('');
-                html += `<div class="tp-row p${pl <= 3 ? pl : 'x'}${you ? ' you' : ''}" style="animation-delay:${Math.min(pl, 8) * 60}ms">
+                html += `<div class="tp-row p${pl <= 3 ? pl : 'x'}${you ? ' you' : ''}" onclick="window.openTopGap(${list.indexOf(t)})" style="animation-delay:${Math.min(pl, 8) * 60}ms">
                     <div class="tp-num"><span>${n2}</span></div>
                     <div class="tp-body"><div class="tp-nm">${safeText(t.name)}${you ? '<em>Ви</em>' : ''}</div><div class="tp-line"></div><div class="tp-st">${safeText(t.store)}</div></div>
                     <div class="tp-right"><div class="tp-res">${topFmt(t.result)}</div>${badge}</div></div>`;
@@ -612,6 +612,7 @@
         });
         if (!noms.length) html += '<div class="news-empty">Рейтинг поки порожній</div>';
         html += '<div class="top-foot">За місця в ТОПі нараховуються відзнаки в Академії</div></div>';
+        window.__topList = list; window.__topMe = meKey;
         safeUpdateHTML('modalBody', html);
     };
     // Збільшена відзнака з описом (тап по мініатюрі в рейтингу)
@@ -623,8 +624,38 @@
         d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('ach-pop-ok')) close(); });
         document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
     };
+    // Тап по картці місця: скільки ще потрібно, щоб побити результат, і шкала залишку
+    window.openTopGap = function(idx) {
+        const list = window.__topList || [], t = list[idx]; if (!t) return;
+        const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\s|\u00a0/g, '').replace(',', '.').replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : null; };
+        const f = n => topFmt(String(Math.round(n * 100) / 100));
+        const base = n => String(n || '').replace(/\s*\|\s*\d+\s*міс\S*\s*$/i, '').replace(/\s*#\d+\s*$/, '').trim().toLowerCase();   // «… | 3 місце» / «… #2» - одна номінація
+        const grp = list.filter(x => x.period === t.period && base(x.nomination) === base(t.nomination)).sort((a, b) => (a.place || 99) - (b.place || 99));
+        const my = grp.find(x => window.__topMe && topNorm(x.name) === window.__topMe);
+        const tr = num(t.result), leader = num((grp[0] || {}).result), next = grp.find(x => x.place === t.place + 1), above = grp.find(x => x.place === t.place - 1);
+        let head = '', pct = null, cap = '', note = '';
+        if (tr === null) { head = 'Результат не вказано'; }
+        else if (my && num(my.result) !== null) {
+            const mr = num(my.result);
+            if (my === t) {
+                if (above && num(above.result) !== null) { const need = num(above.result) - mr; head = `До ${above.place} місця ще <b>${f(need)}</b>`; pct = mr / num(above.result) * 100; cap = `Ваш результат ${f(mr)} із ${f(num(above.result))}`; note = need > 0 ? `Щоб обійти — потрібно більше ніж ${f(num(above.result))}` : ''; }
+                else { head = 'Ви на першому місці 🏆'; pct = 100; if (next && num(next.result) !== null) cap = `Відрив від ${next.place} місця: ${f(mr - num(next.result))}`; }
+            } else if (mr < tr) { const need = tr - mr; head = `Щоб побити цей результат, потрібно ще <b>${f(need)}</b>`; pct = mr / tr * 100; cap = `Ваш результат ${f(mr)} із ${f(tr)}`; note = `Щоб обійти — більше ніж ${f(tr)}`; }
+            else { head = `Ви випереджаєте на <b>${f(mr - tr)}</b>`; pct = tr / mr * 100; cap = `Результат місця: ${f(tr)} — ваш: ${f(mr)}`; }
+        } else {
+            head = 'Вашого результату немає в ТОПі'; if (leader) { pct = tr / leader * 100; cap = t.place === 1 ? 'Лідер номінації' : `До лідера ще ${f(leader - tr)}`; }
+            note = `Щоб потрапити на ${t.place} місце — потрібно більше ніж ${f(tr)}`;
+        }
+        const bar = pct === null ? '' : `<div class="gap-bar"><i style="width:${Math.max(2, Math.min(100, pct))}%"></i></div><div class="gap-pct"><span>${cap}</span><b>${Math.round(Math.min(100, pct))}%</b></div>`;
+        const old = document.getElementById('gapPop'); if (old) old.remove();
+        const d = document.createElement('div'); d.id = 'gapPop'; d.className = 'ach-pop';
+        d.innerHTML = `<div class="ach-pop-card gap-card" role="dialog"><div class="gap-nom">${safeText(t.nomination)}</div><div class="gap-who"><span class="gap-pl">${String(t.place).padStart(2, '0')}</span><div><div class="gap-nm">${safeText(t.name)}</div><div class="gap-st">${safeText(t.store)} · ${topFmt(t.result)}</div></div></div><div class="gap-head">${head}</div>${bar}${note ? `<div class="gap-note">${note}</div>` : ''}<button type="button" class="ach-pop-ok">Закрити</button></div>`;
+        const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); };
+        d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('ach-pop-ok')) close(); });
+        document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+    };
     window.openContest = function() {
-        document.getElementById('modalTitle').innerHTML = '🏆 Рейтинг ТОП продавців регіону';
+        document.getElementById('modalTitle').innerHTML = '<span class="top-ttl">🏆 Рейтинг ТОП продавців регіону</span>';
         window.renderTopSellers();
         window.openModalBase('descModal');
     };
