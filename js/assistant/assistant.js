@@ -628,7 +628,8 @@
     window.openTopGap = function(idx) {
         const list = window.__topList || [], t = list[idx]; if (!t) return;
         const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\s|\u00a0/g, '').replace(',', '.').replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : null; };
-        const f = n => topFmt(String(Math.round(n * 100) / 100));
+        const isPct = /%/.test(String(t.result));   // результат у відсотках: різницю теж показуємо у %
+        const f = n => isPct ? (Math.round(n * 10) / 10).toLocaleString('uk-UA').replace(/\u00a0/g, ' ') + '%' : topFmt(String(Math.round(n * 100) / 100));
         const base = n => String(n || '').replace(/\s*\|\s*\d+\s*міс\S*\s*$/i, '').replace(/\s*#\d+\s*$/, '').trim().toLowerCase();   // «… | 3 місце» / «… #2» - одна номінація
         const grp = list.filter(x => x.period === t.period && base(x.nomination) === base(t.nomination)).sort((a, b) => (a.place || 99) - (b.place || 99));
         const my = grp.find(x => window.__topMe && topNorm(x.name) === window.__topMe);

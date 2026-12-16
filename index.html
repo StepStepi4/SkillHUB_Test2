@@ -285,6 +285,15 @@
                 <div class="list-item-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:18px; height:18px; stroke-width: 2.5;"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
             </button>
 
+            <button class="list-item" id="whatsNewRow" data-func="Що нового" onclick="window.openWhatsNew()">
+                <img class="set-ico news-mega" src="assets/icons/ui/news-megaphone.svg" alt="">
+                <div class="list-item-content">
+                    <span class="list-item-title">Що нового <span id="whatsNewDot" style="display:none;color:var(--danger);">●</span></span>
+                    <span class="list-item-subtitle">Нові можливості та зміни в застосунку</span>
+                </div>
+                <div class="list-item-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:18px; height:18px; stroke-width: 2.5;"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+            </button>
+
             <button class="list-item" data-func="Зворотній зв'язок" onclick="window.openFeedback()">
                 <img class="set-ico" src="assets/icons/settings/Feedback.svg" alt="">
                 <div class="list-item-content">
@@ -501,6 +510,17 @@
         </div>
         <div class="modal-body" id="newsBody" style="padding-bottom: 12px;"></div>
         <button class="btn btn-primary" onclick="window.ackNews()">Зрозуміло</button>
+    </div>
+</div>
+
+<div id="whatsNewModal" class="modal">
+    <div class="modal-content" style="max-height: 90vh;">
+        <div class="modal-header">
+            <div class="modal-title">✨ Що нового</div>
+            <button class="modal-close" onclick="window.closeModalBase('whatsNewModal')"></button>
+        </div>
+        <div class="modal-body" id="whatsNewBody" style="padding-bottom: 12px;"></div>
+        <button class="btn btn-primary" onclick="window.closeModalBase('whatsNewModal')">Зрозуміло</button>
     </div>
 </div>
 
@@ -1235,6 +1255,7 @@
 <script src="js/core/storage.js"></script>
 <script src="js/core/emoji-icons.js"></script>
 <script src="js/core/richtext.js"></script>
+<script src="js/core/changelog.js"></script>
 <script src="js/assistant/assistant.js"></script>
 <script src="js/assistant/search-all.js"></script>
 <script src="js/assistant/ux.js"></script>

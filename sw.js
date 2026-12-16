@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-d29685510a';
+const VERSION = 'v-964198167d';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -76,6 +76,7 @@ const SHELL = [
   "./assets/icons/settings/vote.svg",
   "./assets/icons/skillhub/Check.svg",
   "./assets/icons/skillhub/Discount.svg",
+  "./assets/icons/skillhub/EKTA.svg",
   "./assets/icons/skillhub/Favorite.svg",
   "./assets/icons/skillhub/Klochkivska.svg",
   "./assets/icons/skillhub/News.svg",
@@ -169,6 +170,7 @@ const SHELL = [
   "./js/assistant/search-all.js",
   "./js/assistant/ux.js",
   "./js/core/brand.js",
+  "./js/core/changelog.js",
   "./js/core/config.js",
   "./js/core/emoji-icons.js",
   "./js/core/errlog.js",
