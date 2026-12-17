@@ -770,7 +770,7 @@
             const title = `<div class="fb-q-title">${safeText(q.q)}</div>`;
             const lastTs = Number((rate ? rated[q.q] : texts[q.q]) || 0), waitMin = lastTs > 1e12 ? Math.ceil((3600e3 - (Date.now() - lastTs)) / 60e3) : 0;
             const done = waitMin > 0;
-            if (done) return `<div class="fb-q">${title}<div class="fb-done">✓ Дякуємо! Нову відповідь можна буде надіслати через ${waitMin} хв</div></div>`;
+            if (done) return `<div class="fb-q">${title}<div class="fb-done">✓ Дякуємо! Нову відповідь зможеш надіслати через ${waitMin} хв</div></div>`;
             active++;
             if (rate) {
                 return `<div class="fb-q" data-i="${i}">${title}<div class="fb-slider-wrap"><div class="fb-emo" id="fbEmo${i}">${window.fbFaceSVG(i)}</div><div class="fb-slider-val empty" id="fbVal${i}">Рухайте повзунок</div><input type="range" class="fb-slider" id="fbRange${i}" min="1" max="10" step="1" value="5" style="--v:44%" oninput="window.fbSlide(${i}, this.value)" onchange="window.fbSlide(${i}, this.value)"><div class="fb-rate-hint"><span>1 — дуже погано</span><span>10 — відмінно</span></div></div></div>`;
@@ -843,15 +843,15 @@
         clearTimeout(bugTimer);
         const w = bugWait();
         btn.disabled = w > 0;
-        note.textContent = w > 0 ? 'Дякуємо! Наступне повідомлення можна надіслати через ' + fmtWait(w) + '.' : 'Можна надсилати не частіше разу на 5 хв, до 3 повідомлень на годину.';
+        note.textContent = w > 0 ? 'Дякуємо! Наступне повідомлення зможеш надіслати через ' + fmtWait(w) + '.' : 'Можна надсилати не частіше разу на 5 хв і до 3 разів на годину.';
         if (w > 0) bugTimer = setTimeout(window.refreshBugBox, 1000);
     };
     window.sendBug = async function () {
         const ta = document.getElementById('bugText'), btn = document.getElementById('bugSend'), note = document.getElementById('bugNote');
         const text = (ta.value || '').trim();
         if (bugWait() > 0) { window.refreshBugBox(); return; }
-        if (text.length < 5) { note.textContent = 'Опишіть проблему трохи детальніше (хоча б кілька слів).'; return; }
-        if (navigator.onLine === false) { note.textContent = 'Немає інтернету. Спробуйте, коли він зʼявиться.'; return; }
+        if (text.length < 5) { note.textContent = 'Опиши проблему трохи детальніше (хоча б кілька слів).'; return; }
+        if (navigator.onLine === false) { note.textContent = 'Немає інтернету. Спробуй, коли він зʼявиться.'; return; }
         btn.disabled = true; btn.textContent = 'Надсилаємо…';
         try {
             const r = await postPublic({ action: 'bug_report', uid: deviceUid(), text: text, ver: (window.__appVer || '') + (db && db.serverRev != null ? ' / s' + db.serverRev : '') });
@@ -864,20 +864,20 @@
                 return;
             }
             if (r && (r.error === 'too_soon' || r.error === 'limit')) { const ts = bugTs(); ts.push(Date.now() - 3600e3 + (r.wait || 300) * 1000); try { localStorage.setItem(BUG_KEY, JSON.stringify(ts)); } catch (e) {} }
-            else if (r && r.error === 'too_short') { note.textContent = 'Опишіть проблему трохи детальніше.'; btn.disabled = false; btn.textContent = 'Надіслати баг'; return; }
+            else if (r && r.error === 'too_short') { note.textContent = 'Опиши проблему трохи детальніше.'; btn.disabled = false; btn.textContent = 'Надіслати баг'; return; }
             else throw new Error((r && r.error) || 'error');
             btn.textContent = 'Надіслати баг'; window.refreshBugBox();
         } catch (e) {
             btn.disabled = false; btn.textContent = 'Надіслати баг';
-            note.textContent = 'Не вдалося надіслати. Якщо помилка повторюється, оновіть скрипт в Apps Script.';
+            note.textContent = 'Не вдалося надіслати. Спробуй ще раз трохи згодом.';
         }
     };
 
     window.sendFeedback = async function() {
         const qs = fbQs;
         const answers = Object.keys(fbState).map(i => ({ q: qs[i].q, value: String(fbState[i] || '').trim(), rate: fbIsRate(qs[i]) })).filter(a => a.value);
-        if (!answers.length) { alert('Заповніть хоча б одну відповідь'); return; }
-        if (navigator.onLine === false) { alert('Немає інтернету. Спробуйте, коли він з\'явиться.'); return; }
+        if (!answers.length) { alert('Заповни хоча б одну відповідь'); return; }
+        if (navigator.onLine === false) { alert('Немає інтернету. Спробуй, коли він з\'явиться.'); return; }
         const btn = document.getElementById('feedbackSend');
         btn.disabled = true; btn.innerText = 'Надсилаємо…';
         try {
@@ -893,7 +893,7 @@
             body.insertAdjacentHTML('afterbegin', '<div class="fb-q" style="border-color:var(--rozetka-green-dark,#10b981);"><div class="fb-q-title" style="margin:0;">✅ Дякуємо! Відповідь надіслано</div></div>');
         } catch (e) {
             btn.disabled = false; btn.innerText = 'Надіслати';
-            alert('Не вдалося надіслати. Перевірте інтернет і спробуйте ще раз.');
+            alert('Не вдалося надіслати. Перевір інтернет і спробуй ще раз.');
         }
     };
 

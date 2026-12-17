@@ -863,10 +863,18 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 .wl-gf-r .bar b{display:block;height:100%;border-radius:99px;background:var(--text-main)}
 .wl-gf-r .bar.ok b{background:#10b981}.wl-gf-r .bar.zero b{background:#ef4444}
 
-.gl-warn{margin:0 0 14px;padding:14px 16px;border-radius:14px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:var(--text-main)}
-.gl-warn-t{font-weight:800;font-size:16px;margin-bottom:6px}
-.gl-warn ul{margin:0 0 8px;padding-left:18px;font-size:13.5px;line-height:1.45}
-.gl-warn p{margin:0;font-size:13.5px;line-height:1.5}
 .gl-bar{position:relative}
 .gl-pace{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--text-main);opacity:.55;border-radius:2px}
 #academyApp .gl-bar{overflow:visible}
+
+.pace-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.pace-card{width:100%;max-width:380px;background:var(--card-bg);color:var(--text-main);border-radius:22px;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.pace-fire{font-size:44px;line-height:1}
+.pace-t{font-size:20px;font-weight:800;margin:8px 0 14px}
+.pace-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pace-nums div{background:rgba(245,158,11,.14);border-radius:14px;padding:10px 6px}
+.pace-nums b{display:block;font-size:24px;font-weight:800}
+.pace-nums span{font-size:12px;opacity:.75}
+.pace-card p{margin:0 0 10px;font-size:14.5px;line-height:1.5}
+.pace-msg{opacity:.85}
+.pace-card .btn{width:100%;margin-top:6px}

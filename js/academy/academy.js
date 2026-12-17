@@ -1520,31 +1520,43 @@
         return Number(v).toLocaleString('uk-UA', { maximumFractionDigits: 1 });
     }
 
-    // Темп місяця: на N-й день із M має бути виконано N/M цілі (для накопичувальних показників)
-    const PACE_KEYS = ['uah', 'pcs', 'smart', 'cards'];
+    // Темп місяця: на N-й день із M має бути виконано N/M цілі. Попереджаємо лише про «Обіг (грн)»
+    const PACE_KEYS = ['uah'];
     const PACE_MSG = [
-        'Місяць іде, а кожен день — це нові клієнти. Одна додаткова послуга до кожної покупки, і розрив зникне. Ви можете більше, ніж здається!',
-        'Ціль ще в зоні досяжності: невеликий розрив закривається кількома вдалими продажами. Запропонуйте послугу кожному покупцю техніки.',
-        'Лідери регіону теж колись були позаду. Темп змінюється за один гарний день, зробіть його сьогодні! 💪',
-        'Не відпускайте клієнта без послуги: налаштування, гарантія, захист. Кожна така пропозиція наближає вас до плану.'
+        'Місяць іде, а кожен день — це нові клієнти. Одна додаткова послуга до кожної покупки, і розрив зникне. Ти можеш більше, ніж здається!',
+        'Ціль ще в зоні досяжності: невеликий розрив закривається кількома вдалими продажами. Пропонуй послугу кожному покупцю техніки.',
+        'Лідери регіону теж колись були позаду. Темп змінюється за один гарний день, зроби його сьогодні! 💪',
+        'Не відпускай клієнта без послуги: налаштування, гарантія, захист. Кожна така пропозиція наближає тебе до плану.'
     ];
     function paceExpected(now) {
         const d = now || new Date(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
         return d.getDate() / dim * 100;
     }
-    function paceBanner(g, noGoals) {
-        if (noGoals) return '';
-        const exp = paceExpected(), late = [];
-        PACE_KEYS.forEach(k => {
-            const o = g[k] || {}; if (o.goal === null || o.goal === undefined || o.goal === '' || !(Number(o.goal) > 0)) return;
-            const done = Number(o.done); if (isNaN(done) || done >= 100) return;
-            if (done + 0.5 < exp) late.push({ k: k, done: done, need: Math.max(0, (exp - done) / 100 * Number(o.goal)) });
-        });
-        if (!late.length) return '';
-        const NAMES = { uah: 'Обіг (грн)', pcs: 'Кількість (шт)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
-        const lines = late.map(x => `<li><b>${NAMES[x.k]}</b>: ${Math.round(x.done)}% замість ${Math.round(exp)}%. Щоб вийти на темп, потрібно ще ${fmtGoal(x.k, Math.ceil(x.need))}</li>`).join('');
+    function paceUah(g, noGoals) {
+        if (noGoals || !g) return null;
+        const o = g.uah || {}, goal = Number(o.goal), done = Number(o.done);
+        if (!(goal > 0) || isNaN(done) || done >= 100) return null;
+        const exp = paceExpected();
+        return done + 0.5 < exp ? { done: done, exp: exp, need: Math.max(0, (exp - done) / 100 * goal) } : null;
+    }
+    // Окреме модальне вікно; показуємо не частіше разу на добу й лише власнику кабінету
+    function showPaceModal(info) {
+        const dayKey = 'skillhub_pace_' + lowLogin(currentUser), today = new Date().toISOString().slice(0, 10);
+        try { if (localStorage.getItem(dayKey) === today) return; } catch (e) {}
+        if (document.getElementById('paceOv')) return;
         const msg = PACE_MSG[new Date().getDate() % PACE_MSG.length];
-        return `<div class="gl-warn" role="alert"><div class="gl-warn-t">Варто поквапитись, план 🔥</div><ul>${lines}</ul><p>${msg}</p></div>`;
+        const ov = document.createElement('div');
+        ov.id = 'paceOv'; ov.className = 'pace-ov';
+        ov.innerHTML = `<div class="pace-card" role="alertdialog" aria-modal="true"><div class="pace-fire">🔥</div>
+            <div class="pace-t">Варто поквапитись, план 🔥</div>
+            <div class="pace-nums"><div><b>${Math.round(info.done)}%</b><span>Твій Обіг (грн)</span></div><div><b>${Math.round(info.exp)}%</b><span>Має бути на сьогодні</span></div></div>
+            <p>Щоб вийти на плановий темп, тобі потрібно ще <b>${fmtGoal('uah', Math.ceil(info.need))}</b></p>
+            <p class="pace-msg">${msg}</p>
+            <button class="btn btn-primary" type="button" id="paceOk">Зрозуміло, вперед!</button></div>`;
+        document.body.appendChild(ov);
+        const close = () => { ov.remove(); try { localStorage.setItem(dayKey, today); } catch (e) {} };
+        ov.querySelector('#paceOk').onclick = close;
+        ov.addEventListener('click', e => { if (e.target === ov) close(); });
     }
     function renderGoals(user) {
         const box = document.getElementById('goalsBlock');
@@ -1555,7 +1567,7 @@
         const noGoals = !hasGoals(user);   // є цілі - показуємо ціль + шкалу; немає - лише поточний показник
         const LBL = { pcs: 'Кількість (шт)', uah: 'Обіг (грн)', plan: 'Виконання (%)', eff: 'Ефект-ть (%)', share: 'Доля (%)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
         const has = v => v !== null && v !== undefined && v !== '';
-        let html = paceBanner(g, noGoals) + '<div class="gl-list">';
+        let html = '<div class="gl-list">';
         const expNow = paceExpected();
         GOAL_DEFS.forEach(d => {
             const o = g[d.key] || {};
@@ -1574,6 +1586,7 @@
         const dl = g.deadline && g.deadline.goal;
         if (dl) html += `<div class="goal-dl">Дедлайн цілей: ${fmtNum(dl)} дн.</div>`;
         box.innerHTML = html;
+        try { const pi = paceUah(g, noGoals); if (pi && user && lowLogin(user.login) === lowLogin(currentUser) && !windowViewingEmployee) setTimeout(() => showPaceModal(pi), 600); } catch (e) {}
     }
 
     function switchCabinetMode(mode) {
