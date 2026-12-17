@@ -738,6 +738,7 @@
     function fbIsRate(q) { return !!q.rate || /оцін|оцен/i.test(q.q || ''); }
     let fbQs = [];
     window.openFeedback = async function() {
+        setTimeout(() => window.refreshBugBox && window.refreshBugBox(), 0);
         const body = document.getElementById('feedbackBody');
         const sendBtn = document.getElementById('feedbackSend');
         for (const k in fbState) delete fbState[k]; try { for (const k in fbT) delete fbT[k]; } catch (e) {}
@@ -767,8 +768,9 @@
         body.innerHTML = qs.map((q, i) => {
             const rate = fbIsRate(q);
             const title = `<div class="fb-q-title">${safeText(q.q)}</div>`;
-            const done = rate ? !!rated[q.q] : texts[q.q] === today;
-            if (done) return `<div class="fb-q">${title}<div class="fb-done">✓ ${rate ? 'Дякуємо, оцінку враховано' : 'Дякуємо! Нову відповідь можна буде надіслати завтра'}</div></div>`;
+            const lastTs = Number((rate ? rated[q.q] : texts[q.q]) || 0), waitMin = lastTs > 1e12 ? Math.ceil((3600e3 - (Date.now() - lastTs)) / 60e3) : 0;
+            const done = waitMin > 0;
+            if (done) return `<div class="fb-q">${title}<div class="fb-done">✓ Дякуємо! Нову відповідь можна буде надіслати через ${waitMin} хв</div></div>`;
             active++;
             if (rate) {
                 return `<div class="fb-q" data-i="${i}">${title}<div class="fb-slider-wrap"><div class="fb-emo" id="fbEmo${i}">${window.fbFaceSVG(i)}</div><div class="fb-slider-val empty" id="fbVal${i}">Рухайте повзунок</div><input type="range" class="fb-slider" id="fbRange${i}" min="1" max="10" step="1" value="5" style="--v:44%" oninput="window.fbSlide(${i}, this.value)" onchange="window.fbSlide(${i}, this.value)"><div class="fb-rate-hint"><span>1 — дуже погано</span><span>10 — відмінно</span></div></div></div>`;
@@ -825,6 +827,52 @@
     };
     window.fbText = function(i, v) { fbState[i] = v; };
 
+    // ── «Помітив баг?»: не частіше разу на 5 хв і не більше 3 на годину ──
+    const BUG_KEY = 'skillhub_bug_ts';
+    function bugTs() { try { return (JSON.parse(localStorage.getItem(BUG_KEY) || '[]') || []).filter(t => Date.now() - t < 3600e3).sort((a, b) => a - b); } catch (e) { return []; } }
+    function bugWait() {
+        const ts = bugTs(), now = Date.now();
+        if (ts.length && now - ts[ts.length - 1] < 300e3) return Math.ceil((300e3 - (now - ts[ts.length - 1])) / 1000);
+        if (ts.length >= 3) return Math.ceil((3600e3 - (now - ts[0])) / 1000);
+        return 0;
+    }
+    const fmtWait = sec => sec >= 90 ? Math.ceil(sec / 60) + ' хв' : sec + ' с';
+    let bugTimer = 0;
+    window.refreshBugBox = function () {
+        const note = document.getElementById('bugNote'), btn = document.getElementById('bugSend'); if (!note || !btn) return;
+        clearTimeout(bugTimer);
+        const w = bugWait();
+        btn.disabled = w > 0;
+        note.textContent = w > 0 ? 'Дякуємо! Наступне повідомлення можна надіслати через ' + fmtWait(w) + '.' : 'Можна надсилати не частіше разу на 5 хв, до 3 повідомлень на годину.';
+        if (w > 0) bugTimer = setTimeout(window.refreshBugBox, 1000);
+    };
+    window.sendBug = async function () {
+        const ta = document.getElementById('bugText'), btn = document.getElementById('bugSend'), note = document.getElementById('bugNote');
+        const text = (ta.value || '').trim();
+        if (bugWait() > 0) { window.refreshBugBox(); return; }
+        if (text.length < 5) { note.textContent = 'Опишіть проблему трохи детальніше (хоча б кілька слів).'; return; }
+        if (navigator.onLine === false) { note.textContent = 'Немає інтернету. Спробуйте, коли він зʼявиться.'; return; }
+        btn.disabled = true; btn.textContent = 'Надсилаємо…';
+        try {
+            const r = await postPublic({ action: 'bug_report', uid: deviceUid(), text: text, ver: (window.__appVer || '') + (db && db.serverRev != null ? ' / s' + db.serverRev : '') });
+            if (r && r.success) {
+                const ts = bugTs(); ts.push(Date.now()); try { localStorage.setItem(BUG_KEY, JSON.stringify(ts)); } catch (e) {}
+                ta.value = '';
+                note.textContent = '✅ Дякуємо! Повідомлення про баг надіслано.';
+                btn.textContent = 'Надіслати баг';
+                setTimeout(window.refreshBugBox, 2500);
+                return;
+            }
+            if (r && (r.error === 'too_soon' || r.error === 'limit')) { const ts = bugTs(); ts.push(Date.now() - 3600e3 + (r.wait || 300) * 1000); try { localStorage.setItem(BUG_KEY, JSON.stringify(ts)); } catch (e) {} }
+            else if (r && r.error === 'too_short') { note.textContent = 'Опишіть проблему трохи детальніше.'; btn.disabled = false; btn.textContent = 'Надіслати баг'; return; }
+            else throw new Error((r && r.error) || 'error');
+            btn.textContent = 'Надіслати баг'; window.refreshBugBox();
+        } catch (e) {
+            btn.disabled = false; btn.textContent = 'Надіслати баг';
+            note.textContent = 'Не вдалося надіслати. Якщо помилка повторюється, оновіть скрипт в Apps Script.';
+        }
+    };
+
     window.sendFeedback = async function() {
         const qs = fbQs;
         const answers = Object.keys(fbState).map(i => ({ q: qs[i].q, value: String(fbState[i] || '').trim(), rate: fbIsRate(qs[i]) })).filter(a => a.value);
@@ -836,8 +884,9 @@
             const r = await postPublic({ action: 'feedback_submit', uid: deviceUid(), answers: answers.map(a => ({ q: a.q, value: a.value })) });
             if (!r || !r.success) throw new Error((r && r.error) || 'error');
             const rated = lsJson('skillhub_fb_rated'), texts = lsJson('skillhub_fb_text'), today = dayStr();
-            answers.forEach(a => { if (a.rate) rated[a.q] = 1; else texts[a.q] = today; });
-            (r.skipped || []).forEach(q => { const f = qs.find(x => x.q === q); if (f) { if (fbIsRate(f)) rated[q] = 1; else texts[q] = today; } });
+            const nowTs = Date.now();
+            answers.forEach(a => { if (a.rate) rated[a.q] = nowTs; else texts[a.q] = nowTs; });
+            (r.skipped || []).forEach(q => { const f = qs.find(x => x.q === q); if (f) { if (fbIsRate(f)) rated[q] = nowTs; else texts[q] = nowTs; } });
             lsSetJson('skillhub_fb_rated', rated); lsSetJson('skillhub_fb_text', texts);
             await window.openFeedback();
             const body = document.getElementById('feedbackBody');

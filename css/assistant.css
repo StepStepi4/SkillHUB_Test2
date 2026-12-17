@@ -910,3 +910,8 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .wn-new{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--primary);color:#fff}
 .wn-rel ul{margin:0;padding-left:18px;color:var(--text-main);font-size:14px;line-height:1.5}.wn-rel li{margin:3px 0}
 [data-theme="dark"] .wn-ico{filter:invert(1)}
+
+.fb-bug{margin:14px 0 0;padding:14px;border:1px dashed var(--border);border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.fb-bug .fb-text{min-height:84px}
+.fb-bug-note{font-size:12.5px;color:var(--text-muted,#888);line-height:1.4}
+.fb-bug .btn{width:100%}

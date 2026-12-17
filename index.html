@@ -486,6 +486,12 @@
         </div>
         <div class="modal-body" id="feedbackBody" style="padding-bottom: 12px;"></div>
         <button class="btn btn-primary" id="feedbackSend" onclick="window.sendFeedback()">Надіслати</button>
+        <div class="fb-bug" id="bugBox">
+            <div class="fb-q-title">🐞 Помітив баг? Швиденько опиши, що не так</div>
+            <textarea class="fb-text" id="bugText" maxlength="1500" placeholder="Що саме не працює і де це сталося…"></textarea>
+            <div class="fb-bug-note" id="bugNote"></div>
+            <button class="btn" id="bugSend" onclick="window.sendBug()">Надіслати баг</button>
+        </div>
     </div>
 </div>
 

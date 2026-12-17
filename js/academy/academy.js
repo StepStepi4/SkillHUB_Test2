@@ -1520,6 +1520,32 @@
         return Number(v).toLocaleString('uk-UA', { maximumFractionDigits: 1 });
     }
 
+    // Темп місяця: на N-й день із M має бути виконано N/M цілі (для накопичувальних показників)
+    const PACE_KEYS = ['uah', 'pcs', 'smart', 'cards'];
+    const PACE_MSG = [
+        'Місяць іде, а кожен день — це нові клієнти. Одна додаткова послуга до кожної покупки, і розрив зникне. Ви можете більше, ніж здається!',
+        'Ціль ще в зоні досяжності: невеликий розрив закривається кількома вдалими продажами. Запропонуйте послугу кожному покупцю техніки.',
+        'Лідери регіону теж колись були позаду. Темп змінюється за один гарний день, зробіть його сьогодні! 💪',
+        'Не відпускайте клієнта без послуги: налаштування, гарантія, захист. Кожна така пропозиція наближає вас до плану.'
+    ];
+    function paceExpected(now) {
+        const d = now || new Date(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        return d.getDate() / dim * 100;
+    }
+    function paceBanner(g, noGoals) {
+        if (noGoals) return '';
+        const exp = paceExpected(), late = [];
+        PACE_KEYS.forEach(k => {
+            const o = g[k] || {}; if (o.goal === null || o.goal === undefined || o.goal === '' || !(Number(o.goal) > 0)) return;
+            const done = Number(o.done); if (isNaN(done) || done >= 100) return;
+            if (done + 0.5 < exp) late.push({ k: k, done: done, need: Math.max(0, (exp - done) / 100 * Number(o.goal)) });
+        });
+        if (!late.length) return '';
+        const NAMES = { uah: 'Обіг (грн)', pcs: 'Кількість (шт)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
+        const lines = late.map(x => `<li><b>${NAMES[x.k]}</b>: ${Math.round(x.done)}% замість ${Math.round(exp)}%. Щоб вийти на темп, потрібно ще ${fmtGoal(x.k, Math.ceil(x.need))}</li>`).join('');
+        const msg = PACE_MSG[new Date().getDate() % PACE_MSG.length];
+        return `<div class="gl-warn" role="alert"><div class="gl-warn-t">Варто поквапитись, план 🔥</div><ul>${lines}</ul><p>${msg}</p></div>`;
+    }
     function renderGoals(user) {
         const box = document.getElementById('goalsBlock');
         if (!box) return;
@@ -1529,7 +1555,8 @@
         const noGoals = !hasGoals(user);   // є цілі - показуємо ціль + шкалу; немає - лише поточний показник
         const LBL = { pcs: 'Кількість (шт)', uah: 'Обіг (грн)', plan: 'Виконання (%)', eff: 'Ефект-ть (%)', share: 'Доля (%)', smart: 'Smart (шт)', cards: 'Картки (шт)' };
         const has = v => v !== null && v !== undefined && v !== '';
-        let html = '<div class="gl-list">';
+        let html = paceBanner(g, noGoals) + '<div class="gl-list">';
+        const expNow = paceExpected();
         GOAL_DEFS.forEach(d => {
             const o = g[d.key] || {};
             const label = LBL[d.key] || d.short;
@@ -1541,7 +1568,7 @@
             const w = done === null || isNaN(done) ? 0 : Math.max(0, Math.min(100, done));
             const isDone = done !== null && done >= 100;
             html += `<div class="gl-row${isDone ? ' ok' : ''}"><div class="gl-head"><span>${label}</span><b>${fmtGoal(d.key, o.fact)} <small>/ ${fmtGoal(d.key, o.goal)}</small></b></div>
-                <div class="gl-bar"><i style="width:${w}%"></i></div></div>`;
+                <div class="gl-bar"><i style="width:${w}%"></i>${PACE_KEYS.indexOf(d.key) !== -1 && !isDone ? `<em class="gl-pace" style="left:${expNow}%" title="Плановий темп на сьогодні"></em>` : ''}</div></div>`;
         });
         html += '</div>';
         const dl = g.deadline && g.deadline.goal;

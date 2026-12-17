@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-fdcdbaa746';
+const VERSION = 'v-0ee1c72b7c';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -177,6 +177,7 @@ const SHELL = [
   "./assets/service/office_2024.webp",
   "./assets/service/office_365_family.webp",
   "./assets/service/office_365_personal.webp",
+  "./assets/service/parallel_desktop.webp",
   "./assets/service/supp_bez%20mezh.webp",
   "./assets/service/supp_bumerang.webp",
   "./assets/service/supp_podovzh_gar.webp",
