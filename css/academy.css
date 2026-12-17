@@ -900,3 +900,17 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 .wl-pace .pace-nums{margin-bottom:8px}
 .wl-pace .pace-nums b{font-size:20px}
 .wl-pace p{margin:0 0 6px;font-size:13.5px;line-height:1.45;text-align:left}
+
+/* вогник-емодзі: пульсація + легке погойдування */
+.fire-emoji{display:inline-block;font-size:46px;line-height:1;transform-origin:50% 90%;animation:fireSway 1.8s ease-in-out infinite,firePulse .9s ease-in-out infinite alternate;filter:drop-shadow(0 0 8px rgba(255,120,0,.55))}
+@keyframes fireSway{0%,100%{rotate:-6deg}50%{rotate:6deg}}
+@keyframes firePulse{0%{scale:1;filter:drop-shadow(0 0 5px rgba(255,120,0,.4))}100%{scale:1.14;filter:drop-shadow(0 0 13px rgba(255,150,0,.8))}}
+@media (prefers-reduced-motion:reduce){.fire-emoji{animation:none}}
+.wl-pace-fire{width:56px;height:auto;align-self:flex-start;padding-top:2px}
+.wl-pace .pace-t{font-size:15.5px;line-height:1.3}
+.wl-pace .pace-nums{align-items:stretch}
+.wl-pace .pace-nums div{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;gap:4px;padding:10px 6px}
+.wl-pace .pace-nums b{line-height:1.1}
+.wl-pace .pace-nums span{line-height:1.25;min-height:2.5em;display:flex;align-items:center;justify-content:center;text-align:center}
+.wl-pace .pace-nums div{justify-content:flex-start}
+.wl-pace .pace-nums span{align-items:flex-start}
