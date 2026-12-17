@@ -116,7 +116,7 @@
         const av = availableGroups(u);
         const availHtml = av.length ? `<div class="wl-sec">Доступні курси</div><div class="wl-courses">${av.map(g => `<div class="wl-course avail"><span class="wl-dot"></span><span class="wl-cn">${esc(g)}</span></div>`).join('')}</div>` : '';
 
-        return `${meetsHtml(u)}${todayHtml}${goalsHtml}${coursesHtml}${availHtml}`;
+        return `${(typeof paceWelcomeHtml === 'function' ? paceWelcomeHtml(u) : '')}${meetsHtml(u)}${todayHtml}${goalsHtml}${coursesHtml}${availHtml}`;
     }
     function openWelcome(force) {
         const u = me(); if (!u) return;

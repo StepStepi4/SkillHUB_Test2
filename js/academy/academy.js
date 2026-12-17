@@ -1540,6 +1540,31 @@
         return done + 0.5 < exp ? { done: done, exp: exp, need: Math.max(0, (exp - done) / 100 * goal) } : null;
     }
     // Окреме модальне вікно; показуємо не частіше разу на добу й лише власнику кабінету
+    function paceFireSvg() { return `<svg class="fire-svg" viewBox="0 0 100 120" width="84" height="100" aria-hidden="true">
+                <defs><linearGradient id="fgA" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".55" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffc400"/></linearGradient>
+                <linearGradient id="fgB" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9800"/><stop offset="1" stop-color="#ffe45c"/></linearGradient>
+                <linearGradient id="fgC" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd24a"/><stop offset="1" stop-color="#fffbe0"/></linearGradient></defs>
+                <ellipse class="fire-glow" cx="50" cy="96" rx="34" ry="8" fill="#ff7a00" opacity=".35"/>
+                <path class="fl fl-a" d="M50 6C56 24 78 36 80 66c2 26-14 46-30 46S18 92 20 66c1-14 8-22 14-30 1 10 6 16 12 18C42 38 44 20 50 6z" fill="url(#fgA)"/>
+                <path class="fl fl-b" d="M52 40c4 14 20 24 20 44 0 16-9 26-22 26S28 100 28 86c0-12 8-20 12-28 2 6 5 9 8 10 -1-10 0-20 4-28z" fill="url(#fgB)"/>
+                <path class="fl fl-c" d="M50 70c3 9 12 15 12 28 0 9-5 14-12 14s-12-5-12-14c0-8 5-12 8-18 1 4 3 6 5 6-1-6-1-11-1-16z" fill="url(#fgC)"/>
+                <circle class="sp sp1" cx="30" cy="40" r="2.4" fill="#ffb300"/><circle class="sp sp2" cx="72" cy="34" r="2" fill="#ffd54f"/><circle class="sp sp3" cx="58" cy="18" r="1.8" fill="#ff9100"/>
+            </svg>`; }
+    // Блок попередження для вітального вікна (дані користувача сесії)
+    function paceWelcomeHtml(u) {
+        try {
+            if (!u || lowLogin(u.login) !== lowLogin(currentUser)) return '';
+            const info = paceUah(u.goals || u.goalsFact, !hasGoals(u));
+            if (!info) return '';
+            const msg = PACE_MSG[new Date().getDate() % PACE_MSG.length];
+            return `<div class="wl-pace" role="alert"><div class="wl-pace-fire">${paceFireSvg()}</div><div class="wl-pace-b">
+                <div class="pace-t">Варто поквапитись, план 🔥</div>
+                <div class="pace-nums"><div><b>${Math.round(info.done)}%</b><span>Твій Обіг (грн)</span></div><div><b>${Math.round(info.exp)}%</b><span>Має бути на сьогодні</span></div></div>
+                <p>Щоб вийти на плановий темп, тобі потрібно ще <b>${fmtGoal('uah', Math.ceil(info.need))}</b></p>
+                <p class="pace-msg">${msg}</p></div></div>`;
+        } catch (e) { return ''; }
+    }
+    window.paceWelcomeHtml = paceWelcomeHtml;
     // Чекаємо, поки закриються Блиц і вітальне вікно, щоб одне натискання не пропускало обидва вікна
     const PACE_BLOCKERS = '#blitzIntro,#welcomeOverlay,.wl-overlay,[id^="blitz"],[id^="bz"]';
     // Показники беремо з даних користувача поточної сесії (а не того, чий кабінет відкрито) і перераховуємо в момент показу
@@ -1609,7 +1634,6 @@
         const dl = g.deadline && g.deadline.goal;
         if (dl) html += `<div class="goal-dl">Дедлайн цілей: ${fmtNum(dl)} дн.</div>`;
         box.innerHTML = html;
-        try { if (user && currentUser && lowLogin(user.login) === lowLogin(currentUser) && !windowViewingEmployee) setTimeout(() => showPaceModal(currentUser), 600); } catch (e) {}
     }
 
     function switchCabinetMode(mode) {

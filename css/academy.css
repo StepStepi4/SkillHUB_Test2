@@ -891,3 +891,12 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 .pace-card p{margin:0 0 10px;font-size:14.5px;line-height:1.5}
 .pace-msg{opacity:.85}
 .pace-card .btn{width:100%;margin-top:6px}
+
+.wl-pace{display:flex;gap:12px;align-items:center;margin:0 0 14px;padding:14px;border-radius:16px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.5);color:var(--text-main)}
+.wl-pace-fire{flex:none;width:64px;height:76px;display:flex;align-items:flex-end;justify-content:center}
+.wl-pace-fire .fire-svg{width:64px;height:76px}
+.wl-pace-b{min-width:0;flex:1}
+.wl-pace .pace-t{font-size:17px;margin:0 0 8px;text-align:left}
+.wl-pace .pace-nums{margin-bottom:8px}
+.wl-pace .pace-nums b{font-size:20px}
+.wl-pace p{margin:0 0 6px;font-size:13.5px;line-height:1.45;text-align:left}
