@@ -1540,7 +1540,14 @@
         return done + 0.5 < exp ? { done: done, exp: exp, need: Math.max(0, (exp - done) / 100 * goal) } : null;
     }
     // Окреме модальне вікно; показуємо не частіше разу на добу й лише власнику кабінету
-    function showPaceModal(info) {
+    // Чекаємо, поки закриються Блиц і вітальне вікно, щоб одне натискання не пропускало обидва вікна
+    const PACE_BLOCKERS = '#blitzIntro,#welcomeOverlay,.wl-overlay,[id^="blitz"],[id^="bz"]';
+    function showPaceModal(info, tries) {
+        tries = tries || 0;
+        if (document.querySelector(PACE_BLOCKERS) || (typeof isTestActive !== 'undefined' && isTestActive)) {
+            if (tries < 130) setTimeout(() => showPaceModal(info, tries + 1), 700);
+            return;
+        }
         const dayKey = 'skillhub_pace_' + lowLogin(currentUser), today = new Date().toISOString().slice(0, 10);
         try { if (localStorage.getItem(dayKey) === today) return; } catch (e) {}
         if (document.getElementById('paceOv')) return;
@@ -1563,9 +1570,10 @@
             <p class="pace-msg">${msg}</p>
             <button class="btn btn-primary" type="button" id="paceOk">Зрозуміло, вперед!</button></div>`;
         document.body.appendChild(ov);
+        const shownAt = Date.now();
         const close = () => { ov.remove(); try { localStorage.setItem(dayKey, today); } catch (e) {} };
-        ov.querySelector('#paceOk').onclick = close;
-        ov.addEventListener('click', e => { if (e.target === ov) close(); });
+        ov.querySelector('#paceOk').onclick = e => { e.stopPropagation(); if (Date.now() - shownAt < 800) return; close(); };   // захист від випадкового «наскрізного» натискання
+        ov.addEventListener('click', e => e.stopPropagation());                                                          // фон вікно не закриває
     }
     function renderGoals(user) {
         const box = document.getElementById('goalsBlock');
