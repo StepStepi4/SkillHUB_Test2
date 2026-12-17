@@ -1542,12 +1542,18 @@
     // Окреме модальне вікно; показуємо не частіше разу на добу й лише власнику кабінету
     // Чекаємо, поки закриються Блиц і вітальне вікно, щоб одне натискання не пропускало обидва вікна
     const PACE_BLOCKERS = '#blitzIntro,#welcomeOverlay,.wl-overlay,[id^="blitz"],[id^="bz"]';
-    function showPaceModal(info, tries) {
+    // Показники беремо з даних користувача поточної сесії (а не того, чий кабінет відкрито) і перераховуємо в момент показу
+    function sessionUser() { try { return (eduDb.users || []).find(u => lowLogin(u.login) === lowLogin(currentUser)) || null; } catch (e) { return null; } }
+    function showPaceModal(login, tries) {
         tries = tries || 0;
+        if (!currentUser || lowLogin(currentUser) !== lowLogin(login)) return;           // сесія змінилась - не показуємо
         if (document.querySelector(PACE_BLOCKERS) || (typeof isTestActive !== 'undefined' && isTestActive)) {
-            if (tries < 130) setTimeout(() => showPaceModal(info, tries + 1), 700);
+            if (tries < 130) setTimeout(() => showPaceModal(login, tries + 1), 700);
             return;
         }
+        const su = sessionUser();
+        const info = su ? paceUah(su.goals || su.goalsFact, !hasGoals(su)) : null;
+        if (!info) return;
         const dayKey = 'skillhub_pace_' + lowLogin(currentUser), today = new Date().toISOString().slice(0, 10);
         try { if (localStorage.getItem(dayKey) === today) return; } catch (e) {}
         if (document.getElementById('paceOv')) return;
@@ -1603,7 +1609,7 @@
         const dl = g.deadline && g.deadline.goal;
         if (dl) html += `<div class="goal-dl">Дедлайн цілей: ${fmtNum(dl)} дн.</div>`;
         box.innerHTML = html;
-        try { const pi = paceUah(g, noGoals); if (pi && user && lowLogin(user.login) === lowLogin(currentUser) && !windowViewingEmployee) setTimeout(() => showPaceModal(pi), 600); } catch (e) {}
+        try { if (user && currentUser && lowLogin(user.login) === lowLogin(currentUser) && !windowViewingEmployee) setTimeout(() => showPaceModal(currentUser), 600); } catch (e) {}
     }
 
     function switchCabinetMode(mode) {
