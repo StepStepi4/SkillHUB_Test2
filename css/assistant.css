@@ -909,3 +909,4 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .wn-date{margin-left:auto;font-size:12px;color:var(--text-muted,#888)}
 .wn-new{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--primary);color:#fff}
 .wn-rel ul{margin:0;padding-left:18px;color:var(--text-main);font-size:14px;line-height:1.5}.wn-rel li{margin:3px 0}
+[data-theme="dark"] .wn-ico{filter:invert(1)}

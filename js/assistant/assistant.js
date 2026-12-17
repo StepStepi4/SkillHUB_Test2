@@ -1510,6 +1510,7 @@
 
     function renderAllFromDb() {
         window.__appAlive = true;
+        window.__whatsNew = (db && db.whatsNew) || [];
         window.buildServiceSearchList();
         enableUI();
         window.populateFilters();
