@@ -278,13 +278,23 @@
         }
         return val || '';
     };
-    window.serviceImageSrc = function(name) {
-        const val = window.serviceImageFor(name); if (!val) return '';
+    window.serviceImageSrc = function(name, noFallback) {
+        let val = window.serviceImageFor(name);
+        if (!val && noFallback) return '';
+        if (!val) {   // у колонці J порожньо — запасна картинка за брендом/типом
+            const u = String(name || '').toUpperCase();
+            if (u.includes('PARALLEL')) val = 'parallel_desktop';
+            else if (u.includes('ЕКТА') || u.includes('EKTA')) val = 'logo_ekta';
+            else if (u.includes('ESET')) val = 'logo_eset';
+            else if (u.includes('WINDOWS') && u.includes('ESD') || u.includes('OFFICE') && u.includes('ESD')) val = 'logo_microsoft';
+            else if (u.includes('ЕПЗ')) return '';
+            else val = 'logo_support';
+        }
         const f = svcFileFor(val); if (!f) return '';
         return 'assets/service/' + encodeURIComponent(f.name) + f.ext;
     };
     window.serviceHeroHTML = function(name, title) {
-        const src = window.serviceImageSrc(name); if (!src) return '';
+        const src = window.serviceImageSrc(name, true); if (!src) return '';
         return `<div class="svc-hero"><div class="svc-hero-img"><img src="${src}" alt="" decoding="async" onerror="this.closest('.svc-hero').remove()"></div>`
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
     };
