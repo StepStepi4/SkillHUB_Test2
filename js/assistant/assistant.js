@@ -258,19 +258,39 @@
 
     // Картинка сервісу (колонка «Фото сервісу» листа «Вартість» -> assets/service/<назва>.webp) з плавною розгорткою над описом
     const svcKey = s => String(s || '').toLowerCase().replace(/\[.*?\]/g, '').replace(/[^a-zа-яёіїєґ0-9]/gi, '');
+    // Назва з колонки J -> реальний файл у assets/service (без урахування регістру, пробілів, «_» і розширення)
+    const svcFileKey = v => String(v || '').toLowerCase().replace(/\.(webp|png|jpe?g)$/i, '').replace(/[^a-zа-яёіїєґ0-9]/gi, '');
+    let svcFileMap = null;
+    function svcFileFor(val) {
+        const files = window.SERVICE_IMG_FILES || null;
+        if (!files) return { name: val, ext: '.webp' };                       // немає маніфесту - довіряємо значенню
+        if (!svcFileMap) { svcFileMap = {}; Object.keys(files).forEach(n => { svcFileMap[svcFileKey(n)] = n; }); }
+        const real = svcFileMap[svcFileKey(val)];
+        return real ? { name: real, ext: files[real] } : null;               // у таблиці є назва, а файла немає
+    }
     window.serviceImageFor = function(name) {
         const m = (db && db.serviceImages) || null; if (!m) return '';
-        const direct = window.findInDb ? window.findInDb(m, name) : m[name];
-        if (direct) return direct;
-        const k = svcKey(name); if (!k) return '';
-        const hit = Object.keys(m).find(x => svcKey(x) === k);
-        return hit ? m[hit] : '';
+        let val = window.findInDb ? window.findInDb(m, name) : m[name];
+        if (!val) {
+            const k = svcKey(name); if (!k) return '';
+            const hit = Object.keys(m).find(x => svcKey(x) === k);
+            val = hit ? m[hit] : '';
+        }
+        return val || '';
+    };
+    window.serviceImageSrc = function(name) {
+        const val = window.serviceImageFor(name); if (!val) return '';
+        const f = svcFileFor(val); if (!f) return '';
+        return 'assets/service/' + encodeURIComponent(f.name) + f.ext;
     };
     window.serviceHeroHTML = function(name, title) {
-        const img = window.serviceImageFor(name); if (!img) return '';
-        const src = 'assets/service/' + encodeURIComponent(img) + '.webp';
+        const src = window.serviceImageSrc(name); if (!src) return '';
         return `<div class="svc-hero"><div class="svc-hero-img"><img src="${src}" alt="" decoding="async" onerror="this.closest('.svc-hero').remove()"></div>`
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
+    };
+    window.serviceThumbHTML = function(name) {
+        const src = window.serviceImageSrc(name); if (!src) return '';
+        return `<span class="sc-thumb"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.sc-thumb').remove()"></span>`;
     };
 
     window.openModalBase = function(modalId, name = "", code = "", priceLabel = "", discount = "") {
@@ -2534,7 +2554,8 @@ window.saveStore = function() {
         <div class="${cardClass}" ${clickHandler}>
             ${checkboxHtml}
             <div class="sc-header" style="align-items: flex-start;">
-                <div style="display:flex; flex-direction:column; align-items:flex-start; flex:1; padding-right:10px;">
+                ${window.serviceThumbHTML(s.name)}
+                <div style="display:flex; flex-direction:column; align-items:flex-start; flex:1; min-width:0; padding-right:10px;">
                     ${tagsHtml}
                     <div class="sc-title">${focusHtml} <span style="flex:1;">${s.title}</span></div>
                 </div>

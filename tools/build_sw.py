@@ -11,6 +11,12 @@ INCLUDE_FILES = ['index.html', 'Start.html', 'Format.html', 'Objections.html', '
 SKIP_PARTS = ('assets/icons/archive/',)          # невикористовувані файли в офлайн-кеш не потрапляють
 SKIP_NAMES = ('.DS_Store', 'Thumbs.db')
 
+# Маніфест картинок сервісів (assets/service) - щоб назву з колонки J знаходити без урахування регістру/пробілів
+_sv = sorted(os.path.splitext(n)[0] for n in os.listdir(os.path.join(ROOT, 'assets', 'service')) if n.lower().endswith(('.webp', '.png', '.jpg', '.jpeg')))
+_ext = {os.path.splitext(n)[0]: os.path.splitext(n)[1] for n in os.listdir(os.path.join(ROOT, 'assets', 'service'))}
+with open(os.path.join(ROOT, 'js', 'core', 'service-images.js'), 'w', encoding='utf-8') as _f:
+    _f.write('/* Автогенерується tools/build_sw.py: файли в assets/service */\nwindow.SERVICE_IMG_FILES = ' + __import__('json').dumps({n: _ext[n] for n in _sv}, ensure_ascii=False) + ';\n')
+
 files = ['./'] + ['./' + f for f in INCLUDE_FILES]
 for d in INCLUDE_DIRS:
     for base, _, names in os.walk(os.path.join(ROOT, d)):
