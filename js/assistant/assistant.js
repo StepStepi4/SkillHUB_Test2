@@ -288,7 +288,12 @@
             else if (u.includes('ESET')) val = 'logo_eset';
             else if (u.includes('WINDOWS') && u.includes('ESD') || u.includes('OFFICE') && u.includes('ESD')) val = 'logo_microsoft';
             else if (u.includes('ЕПЗ')) return '';
-            else val = 'logo_support';
+            else {
+                const pick = list => list.find(k => svcFileFor(k));
+                if (u.includes('МОНТАЖ') || u.includes('ПІДКЛЮЧЕННЯ')) val = pick(['montazh_vpt', 'montazh', 'montaz', 'vpt', 'montage']);
+                else if (u.includes('НАЛАШТУВАННЯ') || u.includes('ПАКЕТ SILVER') || u.includes('СЕРТИФІКАТ')) val = pick(['nalashtuvannya', 'nalashtuvannia', 'nalashtuvanny', 'nalashtuvannja', 'settings', 'setup', 'nastroiki']);
+                if (!val) val = 'logo_support';
+            }
         }
         const f = svcFileFor(val); if (!f) return '';
         return 'assets/service/' + encodeURIComponent(f.name) + f.ext;
@@ -2739,7 +2744,8 @@ window.saveStore = function() {
             else if (document.querySelector('#rezervItemModal.show')) window.updateRezervResults();
             else window.updateSetupResults();
         } else {
-            if (isPackage) {
+            if (isPackage || document.querySelector('#rezervItemModal.show')) {
+                // у «Резервах» картка сервісу відкривається так само, як у пошуку: фото, ціна, опис
                 window.openModal(name, code, priceLabel, discount);
             } else {
                 let toggle = e.currentTarget.querySelector('.desc-toggle-wrapper');
