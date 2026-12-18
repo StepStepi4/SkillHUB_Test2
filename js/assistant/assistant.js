@@ -2470,11 +2470,11 @@ window.saveStore = function() {
             if (!t && matchingTariffs.length > 0) { t = matchingTariffs.find(x => p >= x.minPrice && p <= x.maxPrice || (p === 0 && x.minPrice === 0)); if (!t) t = matchingTariffs[0]; }
 
             let uName = String(name).toUpperCase();
-            let isStaticEpz = (uName.includes('WINDOWS') || uName.includes('OFFICE') || uName.includes('ESD') || uName.includes('[ESD]')) && !uName.includes('НАЛАШТУВАННЯ') && !uName.includes('ВСТАНОВЛЕННЯ') && !uName.includes('АНТИВІРУС');
+            let isStaticEpz = (uName.includes('WINDOWS') || uName.includes('OFFICE') || uName.includes('ESD') || uName.includes('[ESD]')) && !uName.includes('НАЛАШТУВАННЯ') && !uName.includes('ВСТАНОВЛЕННЯ') && !uName.includes('АНТИВІРУС') && !uName.includes('PARALLEL');
 
             if (!isStaticEpz) {
                 if (uName.includes('МОНТАЖ') || uName.includes('ПІДКЛЮЧЕННЯ') || (uName.includes('ВСТАНОВЛЕННЯ') && !uName.includes('WINDOWS') && !uName.includes('ЗАХИСН'))) isPackage = true;
-                if (uName.includes('SWEET') || uName.includes('КІНОТЕАТР') || uName.includes('PARALLELS')) isPackage = true;
+                if (uName.includes('SWEET') || uName.includes('КІНОТЕАТР') || uName.includes('PARALLEL')) isPackage = true;
                 if (uName.includes('АНТИВІРУС') || uName.includes('ESET')) isPackage = true;
                 if (uName.includes('ПІКСЕЛ') || uName.includes('ПЕРЕВІРКА')) isPackage = true;
                 if (uName.includes('ПОКЛЕЙКА')) isPackage = true;
@@ -3066,27 +3066,45 @@ window.saveStore = function() {
         } catch(e) { console.error(e); }
     }
 
+    // Групи кнопок для вікон «Налаштування» та «Антивіруси»: ключ -> підпис і ключові слова в «Типі сервісу»
+    const SETUP_GROUPS = {
+        setup: [
+            { key: 'pc', label: 'Ноутбуки / ПК', kw: ['пк та ноутбук', 'ноутбук'] },
+            { key: 'phone', label: 'Смартфони / Планшети', kw: ['смартфон', 'ios'] },
+            { key: 'tv', label: 'Телевізори / Приставки', kw: ['телевізор'] }
+        ],
+        antivirus: [
+            { key: 'pc', label: 'Ноутбуки / ПК', kw: ['для пк'] },
+            { key: 'phone', label: 'Смартфони / Планшети', kw: ['мобіл'] }
+        ]
+    };
+    window.setupGroupMatch = function(cat, mode, key) {
+        const g = (SETUP_GROUPS[mode] || []).find(x => x.key === key); if (!g) return false;
+        const c = String(cat || '').toLowerCase();
+        return g.kw.some(k => c.includes(k));
+    };
+    window.pickSetupGroup = function(key) {
+        const h = document.getElementById('setupCat'); if (!h) return;
+        h.value = key;
+        document.querySelectorAll('#setupSeg .setup-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.key === key));
+        window.updateSetupResults();
+    };
+
     window.renderSetupModal = function(targetName, mode = "setup") {
         try {
             window.currentDevicePrice = parseFloat(elPriceInput.value) || 0;
-            let setupCats = [...new Set(db.tariffs.filter(t => {
-                if (!t.cat) return false; let c = String(t.cat).toLowerCase();
-                if (mode === "antivirus") return c.includes('антивірус') || c.includes('eset');
-                else return !c.includes('монтаж') && !c.includes('кухонна') && !c.includes('перевірка') && !c.includes('поклейка') && !c.includes('скло') && !c.includes('антивірус') && !c.includes('eset') && !c.includes('кінотеатр') && !c.includes('sweet') && !c.includes('сервіси support') && !c.includes('сервіси екта');
-            }).map(t => t.cat))];
+            const groups = SETUP_GROUPS[mode] || SETUP_GROUPS.setup;
+            const labelText = mode === "antivirus" ? "Оберіть тип пристрою:" : "Оберіть тип сервісу:";
+            const btns = groups.map(g => `<button type="button" class="setup-seg-btn" data-key="${g.key}" onclick="window.pickSetupGroup('${g.key}')">${g.label}</button>`).join('');
+            safeUpdateHTML('modalBody', `<div class="input-group"><span class="montazh-label" style="font-weight:600; display:block; margin-bottom:8px; font-size:14px; color:var(--text-muted);">${labelText}</span><input type="hidden" id="setupCat" value=""><div id="setupSeg" class="setup-seg setup-seg-${groups.length}">${btns}</div></div><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Сервіси</span><button id="setupCompareBtn" class="compare-toggle-btn" style="display:none; cursor:pointer;" onclick="window.toggleModalCompareMode()">Порівняти</button></div><div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;"></div>`);
 
-            let labelText = mode === "antivirus" ? "Оберіть тип антивірусу:" : "Оберіть тип сервісу:";
-            safeUpdateHTML('modalBody', `<div class="input-group"><span class="montazh-label" style="font-weight:600; display:block; margin-bottom:8px; font-size:14px; color:var(--text-muted);">${labelText}</span><select id="setupCat" class="montazh-select"><option value="">-- Оберіть категорію --</option>${setupCats.map(c => `<option value="${c}">${c}</option>`).join('')}</select></div><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Сервіси</span><button id="setupCompareBtn" class="compare-toggle-btn" style="display:none; cursor:pointer;" onclick="window.toggleModalCompareMode()">Порівняти</button></div><div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;"></div>`);
-
-            let catSelect = document.getElementById('setupCat'); let targetClean = normalizeServiceName(targetName);
-            let targetTariff = db.tariffs.find(t => normalizeServiceName(t.service) === targetClean || (t.serviceRu && normalizeServiceName(t.serviceRu) === targetClean));
-            let catToSelect = targetName; if (targetTariff && targetTariff.cat) catToSelect = targetTariff.cat;
-            let cleanCatToSelect = normalizeServiceName(catToSelect);
-            for (let i = 0; i < catSelect.options.length; i++) {
-                let optClean = normalizeServiceName(catSelect.options[i].value);
-                if (optClean === cleanCatToSelect || optClean.includes(cleanCatToSelect) || cleanCatToSelect.includes(optClean)) { catSelect.selectedIndex = i; setTimeout(() => catSelect.dispatchEvent(new Event('change')), 50); break; }
-            }
-            catSelect.addEventListener('change', window.updateSetupResults);
+            // який пункт відкрити одразу: за типом сервісу/назвою того, на що натиснули
+            const targetClean = normalizeServiceName(targetName);
+            const tt = db.tariffs.find(t => normalizeServiceName(t.service) === targetClean || (t.serviceRu && normalizeServiceName(t.serviceRu) === targetClean));
+            const probe = [tt && tt.cat, targetName].filter(Boolean).join(' ').toLowerCase();
+            let pick = groups.find(g => g.kw.some(k => probe.includes(k)));
+            if (!pick && mode === 'antivirus') pick = groups[0];
+            if (pick) window.pickSetupGroup(pick.key);
         } catch(e) { console.error(e); }
     }
 
@@ -3099,7 +3117,7 @@ window.saveStore = function() {
             if (catElement) {
                 let cat = catElement.value;
                 if(!cat) { safeUpdateHTML(container, ""); return; }
-                let matches = db.tariffs.filter(t => t.cat === cat);
+                let matches = db.tariffs.filter(t => window.setupGroupMatch(t.cat, document.getElementById('setupSeg') && document.getElementById('setupSeg').classList.contains('setup-seg-2') ? 'antivirus' : 'setup', cat));
                 if(matches.length === 0) { safeUpdateHTML(container, `<div style="text-align:center; padding: 20px; color:var(--text-muted);">Послуг не знайдено</div>`); return; }
 
                 const p = parseFloat(elPriceInput.value) || 0;
@@ -3147,14 +3165,14 @@ window.saveStore = function() {
     window.openModal = function(name, code = "", priceLabel = "", discount = "") {
         let nameClean = normalizeServiceName(name); let u = String(name).toUpperCase();
         let isSetupCategory = db.tariffs.some(t => t.cat && normalizeServiceName(t.cat) === nameClean);
-        let isStaticEpz = (u.includes('WINDOWS') || u.includes('OFFICE') || u.includes('ESD') || u.includes('[ESD]')) && !u.includes('НАЛАШТУВАННЯ') && !u.includes('ВСТАНОВЛЕННЯ') && !u.includes('АНТИВІРУС');
+        let isStaticEpz = (u.includes('WINDOWS') || u.includes('OFFICE') || u.includes('ESD') || u.includes('[ESD]')) && !u.includes('НАЛАШТУВАННЯ') && !u.includes('ВСТАНОВЛЕННЯ') && !u.includes('АНТИВІРУС') && !u.includes('PARALLEL');
 
         if (!isStaticEpz) {
             if (u.includes('МОНТАЖ') || u.includes('ПІДКЛЮЧЕННЯ') || (u.includes('ВСТАНОВЛЕННЯ') && !u.includes('ЗАХИСН'))) { document.getElementById('modalTitle').innerText = "Монтаж ВПТ"; window.openModalBase('descModal'); window.renderMontazhModal(); return; }
             else if (u.includes('ПЕРЕВІРКА') || u.includes('ПІКСЕЛ')) { document.getElementById('modalTitle').innerText = "Перевірка на биті пікселі"; window.openModalBase('descModal'); window.renderDirectListModal(["перевірка", "піксел"]); return; }
             else if (u.includes('ПОКЛЕЙКА') || u.includes('ЗАХИСН') || u.includes('СКЛО') || u.includes('ПЛІВК')) { document.getElementById('modalTitle').innerText = "Поклейка скла та плівок"; window.openModalBase('descModal'); window.renderDirectListModal(["поклейка", "скло", "плівк", "захисн"]); return; }
             else if (u.includes('АНТИВІРУС') || u.includes('ESET')) { document.getElementById('modalTitle').innerText = "Антивіруси"; window.openModalBase('descModal'); window.renderSetupModal(name, "antivirus"); return; }
-            else if (u.includes('КІНОТЕАТР') || u.includes('SWEET') || u.includes('PARALLELS')) { document.getElementById('modalTitle').innerText = u.includes('PARALLELS') ? "Parallels Desktop" : "Онлайн кінотеатри"; window.openModalBase('descModal'); window.renderDirectListModal(u.includes('PARALLELS') ? ["parallels"] : ["sweet", "кінотеатр"]); return; }
+            else if (u.includes('КІНОТЕАТР') || u.includes('SWEET') || u.includes('PARALLEL')) { document.getElementById('modalTitle').innerText = u.includes('PARALLEL') ? "Parallels Desktop" : "Онлайн кінотеатри"; window.openModalBase('descModal'); window.renderDirectListModal(u.includes('PARALLEL') ? ["parallel"] : ["sweet", "кінотеатр"]); return; }
             else if (isSetupCategory || u.includes('НАЛАШТУВАННЯ') || u.includes('ПЗ') || u.includes('ПОСЛУГИ') || u.includes('ГОДИНА РОБОТИ')) { document.getElementById('modalTitle').innerText = "Налаштування та сервіси"; window.openModalBase('descModal'); window.renderSetupModal(name, "setup"); return; }
         }
 
