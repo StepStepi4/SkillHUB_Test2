@@ -149,7 +149,7 @@
             if (hasGoals(u)) {
                 s.withGoals++;
                 const keys = GOAL_DEFS.filter(d => u.goals[d.key] && u.goals[d.key].goal);
-                if (keys.length && keys.every(d => (u.goals[d.key].done || 0) >= 100)) s.goalsDone++;
+                if (keys.length && keys.every(d => goalPctOf(u, d.key) >= 100)) s.goalsDone++;
                 else {
                     const avg = keys.reduce((a, d) => a + Math.min(100, u.goals[d.key].done || 0), 0) / (keys.length || 1);
                     s.lag.push({ name: u.name, avg: Math.round(avg) });
@@ -212,11 +212,12 @@
     }
     const fmtDay = t => { const d = new Date(t), f = x => String(x).padStart(2, '0'); return `${f(d.getDate())}.${f(d.getMonth() + 1)}`; };
     const n0 = v => fmtNum(Math.round(v));
+    const goalPctOf = (u, k) => { const o = (u.goals && u.goals[k]) || {}, ff = u.goalsFact && u.goalsFact[k], f = ff && ff.fact !== null && ff.fact !== undefined ? ff.fact : o.fact; return (o.goal && f !== null && f !== undefined) ? f / o.goal * 100 : (o.done || 0); };
     const pctOf = (f, g) => g ? Math.round(f / g * 100) : null;
 
     function buildReport(users, kind) {
         const base = baseline(kind), baseD = base ? base.d : null;
-        const tot = { uah: 0, pcs: 0, smart: 0, cards: 0, gUah: 0, gPcs: 0, gSmart: 0, gCards: 0, planSum: 0, planN: 0, courses: 0, done: 0, scoreSum: 0, scoreN: 0, goalsDone: 0, withGoals: 0, dUah: 0, dPcs: 0, dSmart: 0, dCards: 0, dDone: 0 };
+        const tot = { uah: 0, pcs: 0, smart: 0, cards: 0, gUah: 0, gPcs: 0, gSmart: 0, gCards: 0, planSum: 0, planN: 0, courses: 0, done: 0, scoreSum: 0, scoreN: 0, goalsDone: 0, withGoals: 0, dUah: 0, dPcs: 0, dSmart: 0, dCards: 0, dDone: 0, pUah: 0, pPcs: 0, pSmart: 0, pCards: 0 };
         const rows = users.map(u => {
             const m = computeUserMetrics(u);
             const r = { name: u.name, uah: gf(u, 'uah') || 0, pcs: gf(u, 'pcs') || 0, smart: gf(u, 'smart') || 0, cards: gf(u, 'cards') || 0, plan: gf(u, 'plan'), done: m.completed, total: m.totalAssigned };
@@ -225,10 +226,12 @@
             r.dSmart = b ? Math.max(0, r.smart - (b.smart || 0)) : null; r.dCards = b ? Math.max(0, r.cards - (b.cards || 0)) : null; r.dDone = b ? Math.max(0, r.done - (b.d || 0)) : null;
             tot.uah += r.uah; tot.pcs += r.pcs; tot.smart += r.smart; tot.cards += r.cards;
             tot.gUah += gg(u, 'uah') || 0; tot.gPcs += gg(u, 'pcs') || 0; tot.gSmart += gg(u, 'smart') || 0; tot.gCards += gg(u, 'cards') || 0;
+            // для % виконання беремо факт лише тих, у кого є ціль (інакше факт без цілі завищує відсоток)
+            [['uah','pUah','gUah'],['pcs','pPcs','gPcs'],['smart','pSmart','gSmart'],['cards','pCards','gCards']].forEach(a => { const gv = gg(u, a[0]); if (gv) tot[a[1]] += gf(u, a[0]) || 0; });
             if (r.plan !== null) { tot.planSum += r.plan; tot.planN++; }
             tot.courses += m.totalAssigned; tot.done += m.completed;
             const sc = parseFloat(String(m.avgScoreFormatted || '').replace(',', '.')); if (!isNaN(sc) && sc > 0) { tot.scoreSum += sc; tot.scoreN++; }
-            if (hasGoals(u)) { tot.withGoals++; const keys = GOAL_DEFS.filter(d => u.goals[d.key] && u.goals[d.key].goal); if (keys.length && keys.every(d => (u.goals[d.key].done || 0) >= 100)) tot.goalsDone++; }
+            if (hasGoals(u)) { tot.withGoals++; const keys = GOAL_DEFS.filter(d => u.goals[d.key] && u.goals[d.key].goal); if (keys.length && keys.every(d => goalPctOf(u, d.key) >= 100)) tot.goalsDone++; }
             if (b) { tot.dUah += r.dUah; tot.dPcs += r.dPcs; tot.dSmart += r.dSmart; tot.dCards += r.dCards; tot.dDone += r.dDone; }
             return r;
         });
@@ -241,11 +244,11 @@
         const d = new Date(), f = x => String(x).padStart(2, '0');
         let out = `📊 ${title} • ${f(d.getDate())}.${f(d.getMonth() + 1)}.${d.getFullYear()}\n👤 Керівник: ${mgrName}\n👥 Команда: ${users.length}\n`;
         if (kind === 'week') out += delta ? `📈 Приріст за тиждень (з ${fmtDay(R.base.t)})\n` : `ℹ️ Приріст за тиждень зʼявиться після другого збереження даних; нижче накопичені показники\n`;
-        const line = (ico, nm, fact, goal, dl) => `${ico} ${nm}: ${n0(fact)}${goal ? ` / ${n0(goal)} (${pctOf(fact, goal)}%)` : ''}${delta && dl !== null ? `  ▲ +${n0(dl)}` : ''}`;
-        out += `\n💰 Продажі\n${line('•', 'Грн', t.uah, t.gUah, t.dUah)}\n${line('•', 'Шт', t.pcs, t.gPcs, t.dPcs)}\n`;
+        const line = (ico, nm, fact, goal, dl, pf) => `${ico} ${nm}: ${n0(fact)}${goal ? ` / ${n0(goal)} (${pctOf(pf === undefined ? fact : pf, goal)}%)` : ''}${delta && dl !== null ? `  ▲ +${n0(dl)}` : ''}`;
+        out += `\n💰 Продажі\n${line('•', 'Грн', t.uah, t.gUah, t.dUah, t.pUah)}\n${line('•', 'Шт', t.pcs, t.gPcs, t.dPcs, t.pPcs)}\n`;
         if (t.planN) out += `• Виконання плану (середнє): ${Math.round(t.planSum / t.planN)}%\n`;
-        out += `\n💳 Картки\n${line('•', 'Картки', t.cards, t.gCards, t.dCards)}\n`;
-        out += `\n📱 Smart\n${line('•', 'Smart', t.smart, t.gSmart, t.dSmart)}\n`;
+        out += `\n💳 Картки\n${line('•', 'Картки', t.cards, t.gCards, t.dCards, t.pCards)}\n`;
+        out += `\n📱 Smart\n${line('•', 'Smart', t.smart, t.gSmart, t.dSmart, t.pSmart)}\n`;
         out += `\n📚 Курси\n• Пройдено: ${t.done}/${t.courses} (${pctOf(t.done, t.courses) || 0}%)${delta ? `  ▲ +${t.dDone}` : ''}\n`;
         if (t.scoreN) out += `• Середній бал: ${Math.round(t.scoreSum / t.scoreN)}%\n`;
         out += `🎯 Цілі виконано: ${t.goalsDone} із ${t.withGoals}\n`;
@@ -263,7 +266,7 @@
         if (windowUserRole === 'manager') repMgr = '';
         const usersNow = () => scope().filter(u => !repMgr || mgrOf(u) === repMgr);
         const mgrLabel = () => repMgr || (windowUserRole === 'manager' ? 'моя команда' : 'усі керівники');
-        const kpi = (ico, nm, fact, goal, dl, delta) => `<div class="rp-kpi"><div class="rp-k-top"><span>${ico} ${nm}</span>${delta && dl !== null ? `<i class="rp-up">▲ +${n0(dl)}</i>` : ''}</div><div class="rp-k-v">${n0(fact)}${goal ? `<small> / ${n0(goal)}</small>` : ''}</div>${goal ? `<div class="rp-bar"><b style="width:${Math.min(100, pctOf(fact, goal))}%"></b></div><div class="rp-k-p">${pctOf(fact, goal)}%</div>` : ''}</div>`;
+        const kpi = (ico, nm, fact, goal, dl, delta, pf) => `<div class="rp-kpi"><div class="rp-k-top"><span>${ico} ${nm}</span>${delta && dl !== null ? `<i class="rp-up">▲ +${n0(dl)}</i>` : ''}</div><div class="rp-k-v">${n0(fact)}${goal ? `<small> / ${n0(goal)}</small>` : ''}</div>${goal ? `<div class="rp-bar"><b style="width:${Math.min(100, pctOf(pf === undefined ? fact : pf, goal))}%"></b></div><div class="rp-k-p">${pctOf(pf === undefined ? fact : pf, goal)}%</div>` : ''}</div>`;
         const draw = () => {
             const users = usersNow(), R = buildReport(users, repKind), t = R.tot, delta = repKind === 'week' && !!R.base;
             const chips = (names.length > 1 && windowUserRole !== 'manager') ? `<div class="ex-sub">Керівник</div><div class="ex-chips" id="rpMgr"><button class="ex-chip${repMgr ? '' : ' on'}" data-m="">Усі</button>${names.map(n => `<button class="ex-chip${repMgr === n ? ' on' : ''}" data-m="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
@@ -273,7 +276,7 @@
                 : 'Накопичені показники поточного цільового періоду (місяця) проти цілей.';
             const top = R.rows.slice(0, 15).map((r, i) => `<div class="rp-emp"><span class="rp-n">${i + 1}</span><div class="rp-en"><b>${esc(r.name)}</b><small>Курси ${r.done}/${r.total}${r.plan !== null ? ` · План ${Math.round(r.plan)}%` : ''}</small></div><div class="rp-ev"><b>${n0(repKind === 'week' && R.base ? r.dUah : r.uah)} ₴</b><small>${n0(r.pcs)} шт · ${n0(r.cards)} карт · ${n0(r.smart)} smart</small></div></div>`).join('');
             body.innerHTML = chips + per + `<div class="ex-sub rp-note">${esc(note)}</div>
-                <div class="rp-grid">${kpi('💰', 'Продажі, грн', t.uah, t.gUah, t.dUah, delta)}${kpi('📦', 'Продажі, шт', t.pcs, t.gPcs, t.dPcs, delta)}${kpi('💳', 'Картки', t.cards, t.gCards, t.dCards, delta)}${kpi('📱', 'Smart', t.smart, t.gSmart, t.dSmart, delta)}${kpi('📚', 'Курси пройдено', t.done, t.courses, t.dDone, delta)}
+                <div class="rp-grid">${kpi('💰', 'Продажі, грн', t.uah, t.gUah, t.dUah, delta, t.pUah)}${kpi('📦', 'Продажі, шт', t.pcs, t.gPcs, t.dPcs, delta, t.pPcs)}${kpi('💳', 'Картки', t.cards, t.gCards, t.dCards, delta, t.pCards)}${kpi('📱', 'Smart', t.smart, t.gSmart, t.dSmart, delta, t.pSmart)}${kpi('📚', 'Курси пройдено', t.done, t.courses, t.dDone, delta)}
                 <div class="rp-kpi"><div class="rp-k-top"><span>🎯 Цілі виконано</span></div><div class="rp-k-v">${t.goalsDone}<small> / ${t.withGoals}</small></div><div class="rp-k-p">${t.planN ? 'План (сер.): ' + Math.round(t.planSum / t.planN) + '%' : '&nbsp;'}${t.scoreN ? ' · бал ' + Math.round(t.scoreSum / t.scoreN) + '%' : ''}</div></div></div>
                 <div class="ex-sub">Співробітники (${users.length})</div>${top || '<div class="ex-sub">Немає даних</div>'}${R.rows.length > 15 ? `<div class="ex-sub">…ще ${R.rows.length - 15}</div>` : ''}`;
             body.querySelectorAll('#rpKind button').forEach(b => b.onclick = () => { repKind = b.getAttribute('data-k'); draw(); });

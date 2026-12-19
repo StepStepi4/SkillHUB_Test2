@@ -70,7 +70,12 @@
         const r = { name: String(person.name || ''), store: label, head: true, asg: sumOf(kids.map(x => x.asg)) || 0, done: sumOf(kids.map(x => x.done)) || 0, att: sumOf(kids.map(x => x.att)) || 0, secs: sumOf(kids.map(x => x.secs)) || 0, avg: avgOf(kids.map(x => x.avg)), g: {} };
         GK.forEach(k => {
             const own = goalOf(person, k), pct = (k === 'plan' || k === 'eff' || k === 'share');
-            r.g[k] = { fact: own.fact !== null ? own.fact : (pct ? null : sumOf(kids.map(x => x.g[k].fact))), goal: own.goal !== null ? own.goal : (pct ? null : sumOf(kids.map(x => x.g[k].goal))) };
+            // власна пара «факт + ціль» береться лише разом; інакше обидва значення — сума по підлеглих
+            // (раніше змішувався власний факт із сумою цілей підлеглих, і % виходив хибним). У суму йдуть лише ті, у кого є ціль
+            const paired = kids.filter(x => x.g[k].goal !== null && x.g[k].goal !== undefined && x.g[k].fact !== null && x.g[k].fact !== undefined);
+            if (own.fact !== null && own.goal !== null) r.g[k] = { fact: own.fact, goal: own.goal };
+            else if (pct) r.g[k] = { fact: own.fact, goal: own.goal };
+            else r.g[k] = { fact: sumOf(paired.map(x => x.g[k].fact)), goal: sumOf(paired.map(x => x.g[k].goal)) };
         });
         return r;
     }

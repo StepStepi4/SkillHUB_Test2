@@ -1508,7 +1508,7 @@
     function goalsAllDone(u) {
         const g = (u && u.goals) || {};
         const act = Object.keys(g).filter(k => k !== 'deadline' && g[k] && g[k].goal);
-        return act.length > 0 && act.every(k => g[k].done !== null && g[k].done !== undefined && g[k].done >= 100);
+        return act.length > 0 && act.every(k => { const o = g[k], f = (u.goalsFact && u.goalsFact[k] && u.goalsFact[k].fact !== null && u.goalsFact[k].fact !== undefined) ? u.goalsFact[k].fact : o.fact; const pc = (o.goal && f !== null && f !== undefined) ? f / o.goal * 100 : o.done; return pc !== null && pc !== undefined && pc >= 100; });
     }
     const GOAL_SUF = { pcs: ' шт.', uah: ' грн.', plan: '%', eff: '%', share: '%', smart: ' шт.', cards: ' шт.' };
     function fmtGoal(key, v) {
