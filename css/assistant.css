@@ -925,3 +925,8 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .setup-seg-2{grid-template-columns:1fr 1fr}
 .setup-seg-btn{font:inherit;font-size:15px;font-weight:600;padding:13px 12px;border-radius:14px;border:1.5px solid var(--border);background:var(--card-bg);color:var(--text-main);cursor:pointer;text-align:center;transition:background .15s,border-color .15s,color .15s}
 .setup-seg-btn.active{background:#10b981;border-color:#10b981;color:#fff}
+
+.fb-bug-add{font:inherit;font-size:14px;font-weight:600;padding:11px 12px;border-radius:12px;border:1.5px dashed var(--border);background:transparent;color:var(--text-main);cursor:pointer;width:100%}
+.fb-bug-prev{position:relative;align-items:center;gap:10px}
+.fb-bug-prev img{max-height:110px;max-width:100%;border-radius:10px;border:1px solid var(--border);object-fit:cover}
+.fb-bug-prev button{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;border:none;background:var(--text-main);color:var(--card-bg);font-size:13px;cursor:pointer}

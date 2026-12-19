@@ -881,6 +881,35 @@
         note.textContent = w > 0 ? 'Дякуємо! Наступне повідомлення зможеш надіслати через ' + fmtWait(w) + '.' : 'Можна надсилати не частіше разу на 5 хв і до 3 разів на годину.';
         if (w > 0) bugTimer = setTimeout(window.refreshBugBox, 1000);
     };
+    // фото до багу: стискаємо до JPEG ≤1280 px (base64 ≲ 600 КБ), щоб швидко йшло через мобільний інтернет
+    let bugPhoto = '';
+    window.bugClearFile = function () {
+        bugPhoto = ''; const f = document.getElementById('bugFile'); if (f) f.value = '';
+        const pv = document.getElementById('bugPrev'), ad = document.getElementById('bugAdd'); if (pv) pv.style.display = 'none'; if (ad) ad.style.display = '';
+    };
+    window.bugPickFile = function (inp) {
+        const file = inp.files && inp.files[0], note = document.getElementById('bugNote'); if (!file) return;
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+            try {
+                let sc = Math.min(1, 1280 / Math.max(img.width, img.height)), q = 0.72, out = '';
+                for (let i = 0; i < 5; i++) {
+                    const cv = document.createElement('canvas'); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+                    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                    out = cv.toDataURL('image/jpeg', q).split(',')[1] || '';
+                    if (out.length <= 600000) break;
+                    sc *= 0.8; q = Math.max(0.5, q - 0.06);
+                }
+                URL.revokeObjectURL(url);
+                if (!out || out.length > 880000) { bugPhoto = ''; note.textContent = 'Фото завелике, спробуй інший скріншот.'; return; }
+                bugPhoto = out;
+                document.getElementById('bugPrevImg').src = 'data:image/jpeg;base64,' + out;
+                document.getElementById('bugPrev').style.display = 'flex'; document.getElementById('bugAdd').style.display = 'none';
+            } catch (e) { bugPhoto = ''; note.textContent = 'Не вдалося прочитати фото.'; }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); note.textContent = 'Не вдалося прочитати фото.'; };
+        img.src = url;
+    };
     window.sendBug = async function () {
         const ta = document.getElementById('bugText'), btn = document.getElementById('bugSend'), note = document.getElementById('bugNote');
         const text = (ta.value || '').trim();
@@ -889,10 +918,10 @@
         if (navigator.onLine === false) { note.textContent = 'Немає інтернету. Спробуй, коли він зʼявиться.'; return; }
         btn.disabled = true; btn.textContent = 'Надсилаємо…';
         try {
-            const r = await postPublic({ action: 'bug_report', uid: deviceUid(), text: text, ver: (window.__appVer || '') + (db && db.serverRev != null ? ' / s' + db.serverRev : '') });
+            const r = await postPublic({ action: 'bug_report', uid: deviceUid(), text: text, photo: bugPhoto || undefined, ver: (window.__appVer || '') + (db && db.serverRev != null ? ' / s' + db.serverRev : '') });
             if (r && r.success) {
                 const ts = bugTs(); ts.push(Date.now()); try { localStorage.setItem(BUG_KEY, JSON.stringify(ts)); } catch (e) {}
-                ta.value = '';
+                ta.value = ''; window.bugClearFile();
                 note.textContent = '✅ Дякуємо! Повідомлення про баг надіслано.';
                 btn.textContent = 'Надіслати баг';
                 setTimeout(window.refreshBugBox, 2500);

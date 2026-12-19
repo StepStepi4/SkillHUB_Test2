@@ -487,6 +487,11 @@
         <div class="fb-bug top" id="bugBox">
             <div class="fb-q-title">🐞 Помітив баг? Швиденько опиши, що не так</div>
             <textarea class="fb-text" id="bugText" maxlength="1500" placeholder="Що саме не працює і де це сталося…"></textarea>
+            <div class="fb-bug-att">
+                <input type="file" id="bugFile" accept="image/*" hidden onchange="window.bugPickFile(this)">
+                <button type="button" class="fb-bug-add" id="bugAdd" onclick="document.getElementById('bugFile').click()">📎 Додати скріншот або фото</button>
+                <div class="fb-bug-prev" id="bugPrev" style="display:none"><img id="bugPrevImg" alt=""><button type="button" onclick="window.bugClearFile()" aria-label="Прибрати фото">✕</button></div>
+            </div>
             <div class="fb-bug-note" id="bugNote"></div>
             <button class="btn" id="bugSend" onclick="window.sendBug()">Надіслати баг</button>
         </div>
