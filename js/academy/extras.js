@@ -182,7 +182,7 @@
     /* ---------- Звіт по керівнику: тиждень / місяць ---------- */
     const REP_KEYS = ['uah', 'pcs', 'plan', 'smart', 'cards'];
     const gf = (u, k) => { const o = (u.goalsFact && u.goalsFact[k]) || (u.goals && u.goals[k]) || null; return o && o.fact !== null && o.fact !== undefined && o.fact !== '' ? Number(o.fact) : null; };
-    const gg = (u, k) => { const o = u.goals && u.goals[k]; return o && o.goal !== null && o.goal !== undefined && o.goal !== '' ? Number(o.goal) : null; };
+    const gg = (u, k) => { const o = (u.goals && u.goals[k]) || (u.goalsFact && u.goalsFact[k]); return o && o.goal !== null && o.goal !== undefined && o.goal !== '' ? Number(o.goal) : null; };
     const SNAP_KEY = 'skillhub_rep_snaps';
     const snapRow = u => { const r = { d: computeUserMetrics(u).completed }; REP_KEYS.forEach(k => { const v = gf(u, k); if (v !== null) r[k] = v; }); return r; };
     function loadSnaps() { try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]') || []; } catch (e) { return []; } }
@@ -215,7 +215,7 @@
     const goalPctOf = (u, k) => { const o = (u.goals && u.goals[k]) || {}, ff = u.goalsFact && u.goalsFact[k], f = ff && ff.fact !== null && ff.fact !== undefined ? ff.fact : o.fact; return (o.goal && f !== null && f !== undefined) ? f / o.goal * 100 : (o.done || 0); };
     const pctOf = (f, g) => g ? Math.round(f / g * 100) : null;
 
-    function buildReport(users, kind) {
+    function buildReport(users, kind, mgrName) {
         const base = baseline(kind), baseD = base ? base.d : null;
         const tot = { uah: 0, pcs: 0, smart: 0, cards: 0, gUah: 0, gPcs: 0, gSmart: 0, gCards: 0, planSum: 0, planN: 0, courses: 0, done: 0, scoreSum: 0, scoreN: 0, goalsDone: 0, withGoals: 0, dUah: 0, dPcs: 0, dSmart: 0, dCards: 0, dDone: 0, pUah: 0, pPcs: 0, pSmart: 0, pCards: 0 };
         const rows = users.map(u => {
@@ -236,10 +236,16 @@
             return r;
         });
         rows.sort((a, b) => (kind === 'week' && base ? (b.dUah - a.dUah) : (b.uah - a.uah)) || a.name.localeCompare(b.name, 'uk'));
+        // у кожного керівника у верхньому рядку таблиці є власні цілі/факт - вони важливіші за суму по команді
+        const mg = mgrName && eduDb.users.find(x => x.name && String(x.name).trim().toLowerCase() === String(mgrName).trim().toLowerCase());
+        if (mg) [['uah','uah','gUah','pUah'],['pcs','pcs','gPcs','pPcs'],['smart','smart','gSmart','pSmart'],['cards','cards','gCards','pCards']].forEach(a => {
+            const f = gf(mg, a[0]), g = gg(mg, a[0]);
+            if (f !== null && g) { tot[a[1]] = f; tot[a[2]] = g; tot[a[3]] = f; }
+        });
         return { tot, rows, base, kind };
     }
     function reportText(users, kind, mgrName) {
-        const R = buildReport(users, kind), t = R.tot, delta = kind === 'week' && R.base;
+        const R = buildReport(users, kind, mgrName), t = R.tot, delta = kind === 'week' && R.base;
         const title = kind === 'week' ? 'Тижневий звіт' : 'Місячний звіт';
         const d = new Date(), f = x => String(x).padStart(2, '0');
         let out = `📊 ${title} • ${f(d.getDate())}.${f(d.getMonth() + 1)}.${d.getFullYear()}\n👤 Керівник: ${mgrName}\n👥 Команда: ${users.length}\n`;
@@ -268,7 +274,7 @@
         const mgrLabel = () => repMgr || (windowUserRole === 'manager' ? 'моя команда' : 'усі керівники');
         const kpi = (ico, nm, fact, goal, dl, delta, pf) => `<div class="rp-kpi"><div class="rp-k-top"><span>${ico} ${nm}</span>${delta && dl !== null ? `<i class="rp-up">▲ +${n0(dl)}</i>` : ''}</div><div class="rp-k-v">${n0(fact)}${goal ? `<small> / ${n0(goal)}</small>` : ''}</div>${goal ? `<div class="rp-bar"><b style="width:${Math.min(100, pctOf(pf === undefined ? fact : pf, goal))}%"></b></div><div class="rp-k-p">${pctOf(pf === undefined ? fact : pf, goal)}%</div>` : ''}</div>`;
         const draw = () => {
-            const users = usersNow(), R = buildReport(users, repKind), t = R.tot, delta = repKind === 'week' && !!R.base;
+            const users = usersNow(), R = buildReport(users, repKind, repMgr), t = R.tot, delta = repKind === 'week' && !!R.base;
             const chips = (names.length > 1 && windowUserRole !== 'manager') ? `<div class="ex-sub">Керівник</div><div class="ex-chips" id="rpMgr"><button class="ex-chip${repMgr ? '' : ' on'}" data-m="">Усі</button>${names.map(n => `<button class="ex-chip${repMgr === n ? ' on' : ''}" data-m="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
             const per = `<div class="rp-seg" id="rpKind"><button class="${repKind === 'week' ? 'on' : ''}" data-k="week">Тиждень</button><button class="${repKind === 'month' ? 'on' : ''}" data-k="month">Місяць</button></div>`;
             const note = repKind === 'week'

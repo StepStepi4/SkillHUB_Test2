@@ -41,7 +41,7 @@
     const sumOf = a => { const x = a.filter(v => v !== null && v !== undefined); return x.length ? x.reduce((p, q) => p + q, 0) : null; };
     const avgOf = a => { const x = a.filter(v => v !== null && v !== undefined); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
     const dur = sec => (typeof formatTimeSeconds === 'function') ? formatTimeSeconds(sec) : Math.round(sec / 60) + ' хв';
-    const goalOf = (u, k) => { const f = (u.goalsFact && u.goalsFact[k]) || (u.goals && u.goals[k]) || {}, g = (u.goals && u.goals[k]) || {}; return { fact: num(f.fact), goal: num(g.goal) }; };
+    const goalOf = (u, k) => { const f = (u.goalsFact && u.goalsFact[k]) || (u.goals && u.goals[k]) || {}, g = (u.goals && u.goals[k]) || (u.goalsFact && u.goalsFact[k]) || {}; return { fact: num(f.fact), goal: num(g.goal) }; };
     const planPct = r => (r.g.uah.goal > 0 && r.g.uah.fact !== null) ? Math.round(r.g.uah.fact / r.g.uah.goal * 1000) / 10 : null;   // Факт / План
 
     // команда керівника; у Білокуренка рахуємо лише Продавців та Інфо з видачею
@@ -70,12 +70,13 @@
         const r = { name: String(person.name || ''), store: label, head: true, asg: sumOf(kids.map(x => x.asg)) || 0, done: sumOf(kids.map(x => x.done)) || 0, att: sumOf(kids.map(x => x.att)) || 0, secs: sumOf(kids.map(x => x.secs)) || 0, avg: avgOf(kids.map(x => x.avg)), g: {} };
         GK.forEach(k => {
             const own = goalOf(person, k), pct = (k === 'plan' || k === 'eff' || k === 'share');
-            // власна пара «факт + ціль» береться лише разом; інакше обидва значення — сума по підлеглих
-            // (раніше змішувався власний факт із сумою цілей підлеглих, і % виходив хибним). У суму йдуть лише ті, у кого є ціль
+            // дані самого керівника (верхній рядок у таблиці) мають пріоритет: і факт, і ціль беруться з його рядка;
+            // лише якщо їх там немає - сума по підлеглих (тільки тих, у кого є ціль)
             const paired = kids.filter(x => x.g[k].goal !== null && x.g[k].goal !== undefined && x.g[k].fact !== null && x.g[k].fact !== undefined);
-            if (own.fact !== null && own.goal !== null) r.g[k] = { fact: own.fact, goal: own.goal };
-            else if (pct) r.g[k] = { fact: own.fact, goal: own.goal };
-            else r.g[k] = { fact: sumOf(paired.map(x => x.g[k].fact)), goal: sumOf(paired.map(x => x.g[k].goal)) };
+            r.g[k] = {
+                fact: own.fact !== null ? own.fact : (pct ? null : sumOf(paired.map(x => x.g[k].fact))),
+                goal: own.goal !== null ? own.goal : (pct ? null : sumOf(paired.map(x => x.g[k].goal)))
+            };
         });
         return r;
     }
