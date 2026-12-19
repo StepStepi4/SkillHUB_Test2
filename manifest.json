@@ -1,6 +1,6 @@
 {
-  "name": "SkillHUB",
-  "short_name": "SkillHUB",
+  "name": "SkillHUB v2",
+  "short_name": "SkillHUB v2",
   "description": "Твій асистент з техніки і послуг",
   "start_url": "./",
   "display": "standalone",
