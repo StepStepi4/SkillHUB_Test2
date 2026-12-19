@@ -339,7 +339,6 @@
     </div>
 
     <div id="tab-settings" class="app-tab">
-        <div class="set-top"><button type="button" id="acadLogoutRow" class="set-exit" data-func="Вийти з Академії" onclick="window.acadLogout()" title="Вийти з Академії" aria-label="Вийти з Академії"><img class="wn-ico" src="assets/icons/academy/exit.svg" alt=""></button></div>
         <div class="list-group">
             <div class="list-item" data-func="Тема">
                 <img class="set-ico" src="assets/icons/settings/themes.svg" alt="">
@@ -418,6 +417,14 @@
                 <div class="list-item-content">
                     <span class="list-item-title" style="color: var(--danger);">Скинути налаштування додатку</span>
                     <span class="list-item-subtitle">Повернути додаток до заводського стану</span>
+                </div>
+            </button>
+
+            <button class="list-item" id="acadLogoutRow" data-func="Вийти з Академії" onclick="window.acadLogout()">
+                <img class="set-ico wn-ico" src="assets/icons/academy/exit.svg" alt="">
+                <div class="list-item-content">
+                    <span class="list-item-title">Вийти з Академії</span>
+                    <span class="list-item-subtitle">Завершити сесію в особистому кабінеті</span>
                 </div>
             </button>
 
