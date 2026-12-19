@@ -63,11 +63,21 @@
         const m = computeUserMetrics(u), r = { name: String(u.name || ''), store: (u.store && u.store !== '-') ? String(u.store) : '—', asg: m.totalAssigned || 0, done: m.completed || 0, att: m.attempts || 0, secs: m.timeSpent || 0, avg: num(m.avgScoreFormatted), g: {} };
         if (r.avg === 0) r.avg = null;
         GK.forEach(k => { r.g[k] = goalOf(u, k); });
+        r.started = m.started || 0;
+        // деталізація по курсах: ключ -> { name, score, att, st: 'done' | 'part' | 'none' }
+        r.cr = {};
+        (u.assigned || []).forEach(cn => {
+            const key = getCleanName(cn); if (!key) return;
+            const raw = (u.results || {})[cn] || (u.results || {})[key], pr = raw ? parseTestResultString(raw) : { attempts: 0, score: 0 };
+            const started = pr.attempts > 0 || pr.score > 0;
+            r.cr[key] = { name: cleanCourseTitle(cn), score: pr.score || 0, att: pr.attempts || 0, st: started ? (pr.score >= 80 ? 'done' : 'part') : 'none' };
+        });
         return r;
     }
     // зведений рядок: власні «Факт…»/цілі особи (якщо внесені), інакше сума по підлеглих
     function aggRow(person, kids, label) {
         const r = { name: String(person.name || ''), store: label, head: true, asg: sumOf(kids.map(x => x.asg)) || 0, done: sumOf(kids.map(x => x.done)) || 0, att: sumOf(kids.map(x => x.att)) || 0, secs: sumOf(kids.map(x => x.secs)) || 0, avg: avgOf(kids.map(x => x.avg)), g: {} };
+        r.crAgg = aggCourses(kids);
         GK.forEach(k => {
             const own = goalOf(person, k), pct = (k === 'plan' || k === 'eff' || k === 'share');
             // дані самого керівника (верхній рядок у таблиці) мають пріоритет: і факт, і ціль беруться з його рядка;
@@ -96,24 +106,48 @@
                 if (view !== 'short') kids.forEach(k => out.rows.push(row(k, '', true)));
                 kidsAll.push(...kids);
             });
-            out.top = aggRow(me, heads, '👥 ' + kidsAll.length); out.topName = me.name;
+            out.top = aggRow(me, heads, '👥 ' + kidsAll.length); out.topName = me.name; out.leaves = kidsAll;
             out.total = totalOf(heads, out.top);
             out.sub = 'Керівник: ' + (me.name || '—'); out.first = 'Керівник / співробітник'; out.count = (view === 'short' ? 'Керівників: ' + heads.length : 'Керівників: ' + heads.length + ' · 👥 ' + kidsAll.length);
+            if (edu) eduCols(out);
             return out;
         }
         let mgr = me; if (windowUserRole === 'owner') mgr = eduDb.users.find(u => low(u.login) === low(mode)) || me;
         const kids = teamOf(mgr).map(userRow);
         kids.forEach((k, i) => out.rows.push(row(k, i + 1, false)));
-        out.top = aggRow(mgr, kids, '👥 ' + kids.length); out.topName = mgr.name;
+        out.top = aggRow(mgr, kids, '👥 ' + kids.length); out.topName = mgr.name; out.leaves = kids;
         out.total = totalOf(kids, out.top);
         out.sub = 'Керівник: ' + (mgr.name || '—'); out.first = 'Співробітник'; out.count = 'Співробітників: ' + kids.length;
+        if (edu) eduCols(out);
         return out;
     }
     // «Разом»: суми (проценти виконання не сумуються - рахуються від плану)
+    // колонки звіту «Навчання»: без цілей/плану, зате по одній колонці на кожен курс
+    function eduCols(out) {
+        const names = {}, order = [];
+        (out.leaves || []).forEach(x => Object.keys(x.cr || {}).forEach(k => { if (!names[k]) { names[k] = x.cr[k].name; order.push(k); } }));
+        out.courseKeys = order;
+        out.cols = [C_N, C_NAME, C_STORE,
+            { k: 'courses', t: 'Призначені / Виконані курси', w: 150, a: 'c', m: 'courses' },
+            { k: 'avg', t: 'Сер. бал', w: 76, a: 'c' }, { k: 'attempts', t: 'Спроб', w: 66, a: 'c' }, { k: 'time', t: 'Час', w: 90, a: 'c' }
+        ].concat(order.map(k => ({ k: 'c:' + k, ck: k, t: names[k], w: 118, a: 'c', m: 'crs' })));
+        const L = out.leaves || [];
+        out.eduStat = { n: L.length, all: L.filter(x => x.asg > 0 && x.done >= x.asg).length, prog: L.filter(x => x.done < x.asg && x.started > 0).length, none: L.filter(x => x.asg > 0 && x.started === 0).length };
+    }
+    // по курсах: скільком призначено / скільки склали (для зведених рядків)
+    function aggCourses(list) {
+        const o = {};
+        list.forEach(x => {
+            if (x.cr) Object.keys(x.cr).forEach(k => { const e = o[k] || (o[k] = { n: 0, d: 0 }); e.n++; if (x.cr[k].st === 'done') e.d++; });
+            else if (x.crAgg) Object.keys(x.crAgg).forEach(k => { const e = o[k] || (o[k] = { n: 0, d: 0 }); e.n += x.crAgg[k].n; e.d += x.crAgg[k].d; });
+        });
+        return o;
+    }
     // «Разом» = дані з верхнього рядка керівника (його власні цілі/план/факт), якщо вони внесені; інакше сума по рядках
     function totalOf(list, top) {
         const r = { name: 'Разом', store: '', total: true, asg: sumOf(list.map(x => x.asg)) || 0, done: sumOf(list.map(x => x.done)) || 0, att: sumOf(list.map(x => x.att)) || 0, secs: sumOf(list.map(x => x.secs)) || 0, avg: null, g: {} };
         GK.forEach(k => { r.g[k] = (k === 'plan' || k === 'eff' || k === 'share') ? { fact: null, goal: null } : { fact: sumOf(list.map(x => x.g[k].fact)), goal: sumOf(list.map(x => x.g[k].goal)) }; });
+        r.crAgg = aggCourses(list);
         if (top && top.g) GK.forEach(k => { const o = top.g[k]; if (o && (o.fact !== null && o.fact !== undefined || o.goal !== null && o.goal !== undefined)) r.g[k] = { fact: o.fact, goal: o.goal }; });
         return r;
     }
@@ -128,7 +162,7 @@
     const PCTK = k => k === 'eff' || k === 'share' || k === 'plan';
 
     function draw(data) {
-        const rows = data.rows, COLS = data.cols, edu = data.edu, PAD = 28, RH = 46, HH = 48, HB = 132, TH = 68, TG = 12;
+        const rows = data.rows, COLS = data.cols, edu = data.edu, PAD = 28, RH = 46, HH = edu ? 74 : 48, HB = 132, TH = 68, TG = 12;
         const tw = COLS.reduce((a, c) => a + c.w, 0), W = tw + PAD * 2;
         const tilesH = TH * 2 + TG, tableY = HB - 22 + tilesH + 22;
         const H = tableY + HH + rows.length * RH + RH + 8 + 56 + PAD;
@@ -153,9 +187,14 @@
         const top = data.top, tp = planPct(top);
         const gfTile = (k, label) => [label, gfText(k, top.g[k]), tone(top.g[k].fact, top.g[k].goal)];
         const tiles = [];
-        if (edu) tiles.push(['Призначені / Виконані курси', top.asg + ' / ' + top.done, tone(top.done, top.asg)], ['Сер. бал', top.avg !== null ? Math.round(top.avg) + '%' : '—', null], ['Спроб тестів', top.att ? String(top.att) : '—', null], ['Час навчання', top.secs ? dur(top.secs) : '—', null]);
-        else tiles.push(gfTile('pcs', 'Послуги [шт]  ціль / факт'), gfTile('eff', 'Ефект-ть  ціль / факт'), gfTile('share', 'Доля  ціль / факт'), gfTile('smart', 'Smart  ціль / факт'));
-        tiles.push(['План, грн.', fmtU('uah', top.g.uah.goal), null], ['Послуги [грн]  факт', fmtU('uah', top.g.uah.fact), tone(top.g.uah.fact, top.g.uah.goal)], ['Виконання плану', tp === null ? '—' : fmt(tp) + '%', tp === null ? null : (tp >= 100 ? 'g' : tp === 0 ? 'r' : null), tp], edu ? gfTile('pcs', 'Послуги [шт]  ціль / факт') : gfTile('cards', 'Картки  ціль / факт'));
+        if (edu) {
+            const es = data.eduStat || { n: 0, all: 0, prog: 0, none: 0 };
+            tiles.push(['Призначені / Виконані курси', top.asg + ' / ' + top.done, tone(top.done, top.asg)], ['Сер. бал', top.avg !== null ? Math.round(top.avg) + '%' : '—', null], ['Спроб тестів', top.att ? String(top.att) : '—', null], ['Час навчання', top.secs ? dur(top.secs) : '—', null],
+                ['Усі курси пройшли', es.all + ' з ' + es.n, es.n && es.all >= es.n ? 'g' : null], ['У процесі', String(es.prog), null], ['Не розпочали', String(es.none), es.none ? 'r' : null], ['Курси складено, %', top.asg ? Math.round(top.done / top.asg * 100) + '%' : '—', null, top.asg ? top.done / top.asg * 100 : null]);
+        } else {
+            tiles.push(gfTile('pcs', 'Послуги [шт]  ціль / факт'), gfTile('eff', 'Ефект-ть  ціль / факт'), gfTile('share', 'Доля  ціль / факт'), gfTile('smart', 'Смарт  ціль / факт'.replace('Смарт', 'Smart')));
+            tiles.push(['План, грн.', fmtU('uah', top.g.uah.goal), null], ['Послуги [грн]  факт', fmtU('uah', top.g.uah.fact), tone(top.g.uah.fact, top.g.uah.goal)], ['Виконання плану', tp === null ? '—' : fmt(tp) + '%', tp === null ? null : (tp >= 100 ? 'g' : tp === 0 ? 'r' : null), tp], gfTile('cards', 'Картки  ціль / факт'));
+        }
         const kw = (tw - 3 * 14) / 4;
         tiles.forEach((k, i) => {
             const x = PAD + (i % 4) * (kw + 14), y = HB - 22 + Math.floor(i / 4) * (TH + TG);
@@ -172,7 +211,12 @@
         let x = PAD;
         COLS.forEach(c => {
             const t = c.k === 'name' ? data.first : c.t, cx = c.a === 'l' ? x + 12 : x + c.w / 2, al = c.a === 'l' ? 'left' : 'center';
-            if (c.w < 200 && t.length > 12 && t.indexOf(' ') > 0) { const parts = t.split(' / '); const two = parts.length > 1 ? parts : [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)]; T(two[0], cx, y + 15, '700 12.5px ' + FONT, '#fff', al); T(two[1], cx, y + 31, '700 12.5px ' + FONT, '#fff', al); }
+            if (c.m === 'crs') {
+                ctx.font = '700 11.5px ' + FONT; const words = String(c.t).split(/\s+/), lines = []; let cur = '';
+                words.forEach(w => { const tryL = cur ? cur + ' ' + w : w; if (ctx.measureText(tryL).width > c.w - 12 && cur) { lines.push(cur); cur = w; } else cur = tryL; }); if (cur) lines.push(cur);
+                const ls = lines.slice(0, 4); if (lines.length > 4) ls[3] = fit(ctx, ls[3] + '…', c.w - 12);
+                ls.forEach((ln, li) => T(fit(ctx, ln, c.w - 10), cx, y + HH / 2 + (li - (ls.length - 1) / 2) * 14, '700 11.5px ' + FONT, '#fff', 'center'));
+            } else if (c.w < 200 && t.length > 12 && t.indexOf(' ') > 0) { const parts = t.split(' / '); const two = parts.length > 1 ? parts : [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)]; T(two[0], cx, y + 15, '700 12.5px ' + FONT, '#fff', al); T(two[1], cx, y + 31, '700 12.5px ' + FONT, '#fff', al); }
             else if (c.t.length > 22) { const parts = c.t.split(' / '); T(parts[0] + ' /', cx, y + 15, '700 12.5px ' + FONT, '#fff', al); T(parts[1], cx, y + 31, '700 12.5px ' + FONT, '#fff', al); }
             else T(t, cx, y + HH / 2, '700 13px ' + FONT, '#fff', al);
             x += c.w;
@@ -187,12 +231,16 @@
             else if (c.m === 'planv') { txt = r.g.uah.goal === null ? '—' : fmtU('uah', r.g.uah.goal); }
             else if (c.m === 'exec') { pct = planPct(r); txt = pct === null ? '—' : fmt(pct) + '%'; tn = pct === null ? null : (pct >= 100 ? 'g' : pct === 0 ? 'r' : null); }
             else if (c.m === 'courses') { txt = r.asg ? r.asg + ' / ' + r.done : '—'; tn = r.asg ? (r.done === 0 ? 'r' : (r.done >= r.asg ? 'g' : null)) : null; }
+            else if (c.m === 'crs') {
+                if (r.cr) { const e = r.cr[c.ck]; if (!e) txt = '·'; else if (e.st === 'done') { txt = e.score + '%'; tn = 'g'; } else if (e.st === 'part') { txt = e.score + '%'; tn = 'y'; } else { txt = '0'; tn = 'r'; } }
+                else if (r.crAgg) { const e = r.crAgg[c.ck]; if (!e || !e.n) txt = '·'; else { txt = e.d + ' / ' + e.n; tn = e.d >= e.n ? 'g' : (e.d === 0 ? 'r' : null); } }
+            }
             else if (c.k === 'avg') txt = r.avg !== null && r.avg !== undefined ? Math.round(r.avg) + '%' : '—';
             else if (c.k === 'attempts') txt = r.att ? String(r.att) : '—';
             else if (c.k === 'time') txt = r.secs ? dur(r.secs) : '—';
-            const col = tn === 'g' ? GREEN_T : tn === 'r' ? RED_T : (txt === '—' ? '#b0b7c6' : '#111827');
+            const col = tn === 'g' ? GREEN_T : tn === 'r' ? RED_T : tn === 'y' ? '#92400e' : (txt === '—' || txt === '·' ? '#b0b7c6' : '#111827');
             // колір - лише «таблетка» навколо значення (не вся комірка): рядки не зливаються, зелений/червоний не змішуються
-            const pill = (w, yy, h) => { ctx.fillStyle = tn === 'g' ? GREEN : RED; rr(ctx, cx - w / 2, yy - h / 2, w, h, h / 2); ctx.fill(); };
+            const pill = (w, yy, h) => { ctx.fillStyle = tn === 'g' ? GREEN : tn === 'y' ? '#fef3c7' : RED; rr(ctx, cx - w / 2, yy - h / 2, w, h, h / 2); ctx.fill(); };
             if (c.m === 'exec' && pct !== null) {
                 const lab = (tn === 'g' ? '✓ ' : '') + txt; ctx.font = '800 14px ' + FONT; const w = ctx.measureText(lab).width + 20;
                 if (tn) pill(w, mid - 6, 24);
@@ -232,8 +280,8 @@
         y += 8; ctx.fillStyle = '#c7d3ea'; rr(ctx, PAD, y, tw, RH, 8); ctx.fill(); drawRow(data.total, y); y += RH + 22;
         ctx.strokeStyle = '#7f95bd'; ctx.lineWidth = 1.5; rr(ctx, PAD, y - 22 - RH, tw, RH, 8); ctx.stroke();
         let lx = PAD;
-        [[GREEN, GREEN_T, '✓ ціль / план закрито'], [RED, RED_T, 'нуль']].forEach(l => { ctx.font = '700 12px ' + FONT; const w = ctx.measureText(l[2]).width + 20; ctx.fillStyle = l[0]; rr(ctx, lx, y - 11, w, 22, 11); ctx.fill(); T(l[2], lx + 10, y, '700 12px ' + FONT, l[1]); lx += w + 14; });
-        T('Формат «ціль / факт»,  Виконання плану = факт ÷ план', lx + 10, y, '500 12px ' + FONT, '#7b8497');
+        (edu ? [[GREEN, GREEN_T, '✓ склав (≥80%)'], ['#fef3c7', '#92400e', 'є спроби, <80%'], [RED, RED_T, 'не розпочато']] : [[GREEN, GREEN_T, '✓ ціль / план закрито'], [RED, RED_T, 'нуль']]).forEach(l => { ctx.font = '700 12px ' + FONT; const w = ctx.measureText(l[2]).width + 20; ctx.fillStyle = l[0]; rr(ctx, lx, y - 11, w, 22, 11); ctx.fill(); T(l[2], lx + 10, y, '700 12px ' + FONT, l[1]); lx += w + 14; });
+        T(edu ? 'У клітинках курсів: бал тесту; «·» — курс не призначено; у зведених рядках — склали / призначено' : 'Формат «ціль / факт»,  Виконання плану = факт ÷ план', lx + 10, y, '500 12px ' + FONT, '#7b8497');
         T('SkillHUB Academy', W - PAD, y, '700 12px ' + FONT, '#9aa3b5', 'right');
         return cv;
     }
