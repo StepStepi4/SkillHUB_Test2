@@ -1615,7 +1615,9 @@
                 html += `<div class="gl-row"><div class="gl-head"><span>${label}</span><b>${fmtGoal(d.key, o.fact)}</b></div></div>`;
                 return;
             }
-            const done = (o.done === null || o.done === undefined) ? null : Number(o.done);
+            // % завжди = факт / ціль (колонка «Виконання» в таблиці буває хибною)
+            const fN = has(o.fact) ? Number(o.fact) : null, gN = Number(o.goal);
+            const done = (fN !== null && gN > 0 && d.key !== 'deadline') ? fN / gN * 100 : ((o.done === null || o.done === undefined) ? null : Number(o.done));
             const w = done === null || isNaN(done) ? 0 : Math.max(0, Math.min(100, done));
             const isDone = done !== null && done >= 100;
             html += `<div class="gl-row${isDone ? ' ok' : ''}"><div class="gl-head"><span>${label}</span><b>${fmtGoal(d.key, o.fact)} <small>/ ${fmtGoal(d.key, o.goal)}</small></b></div>

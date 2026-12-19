@@ -20,7 +20,7 @@
         if (u && ['owner', 'manager'].includes(detectRoleGroup(u.role))) return [];   // Керівник/Власник: показуємо лише факт
         const g = (u && u.goals) || {};
         return GOAL_DEFS.filter(d => g[d.key] && g[d.key].goal !== null && g[d.key].goal !== undefined && g[d.key].goal !== '')
-            .map(d => { const o = g[d.key]; const done = (o.done === null || o.done === undefined || o.done === '') ? null : Number(o.done);
+            .map(d => { const o = g[d.key]; const fv = (o.fact === null || o.fact === undefined || o.fact === '') ? null : Number(o.fact), gv = Number(o.goal); const done = (fv !== null && gv > 0 && d.key !== 'deadline') ? fv / gv * 100 : ((o.done === null || o.done === undefined || o.done === '') ? null : Number(o.done));
                 return { key: d.key, label: d.short, unit: d.unit, goal: o.goal, fact: o.fact, pct: done === null || isNaN(done) ? 0 : Math.max(0, done), has: done !== null && !isNaN(done) }; });
     }
     function factRows(u) {
