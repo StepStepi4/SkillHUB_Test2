@@ -772,7 +772,20 @@
 
     function fbIsRate(q) { return !!q.rate || /оцін|оцен/i.test(q.q || ''); }
     let fbQs = [];
+    // «Помітив баг?» у «Обраному»: той самий блок (#bugBox), що й у «Зворотному звʼязку», на час відкриття переноситься у власне вікно
+    function restoreBugBox() {
+        const box = document.getElementById('bugBox'), fm = document.getElementById('feedbackModal'), fb = document.getElementById('feedbackBody');
+        if (box && fm && fb && box.parentNode !== fm.querySelector('.modal-content')) fb.parentNode.insertBefore(box, fb);
+    }
+    window.openBugModal = function () {
+        const box = document.getElementById('bugBox'), body = document.getElementById('bugModalBody'); if (!box || !body) return;
+        body.appendChild(box); window.refreshBugBox && window.refreshBugBox();
+        try { window.closeModalBase('favQuickMenuModal'); } catch (e) {}
+        window.openModalBase('bugModal');
+    };
+    window.closeBugModal = function () { window.closeModalBase('bugModal'); setTimeout(restoreBugBox, 350); };
     window.openFeedback = async function() {
+        restoreBugBox();
         setTimeout(() => window.refreshBugBox && window.refreshBugBox(), 0);
         const body = document.getElementById('feedbackBody');
         const sendBtn = document.getElementById('feedbackSend');
@@ -1178,7 +1191,16 @@
     window.openFavoritesSelectionModal = function() {
         if (!db.skillHubButtons) return;
         let favs = window.getFavorites();
-        let html = db.skillHubButtons.filter(btn => !window.isDenied(btn.name)).map((btn, idx) => {
+        const bugPinned = `
+            <div class="list-item" style="border-bottom:1px solid var(--border); padding: 12px 16px;">
+                <div style="font-size: 26px; display:flex; align-items:center; justify-content:center; width:36px; height:36px; flex-shrink:0; margin-right:12px;">🐞</div>
+                <div class="list-item-content" style="flex:1; text-align:left;">
+                    <span class="list-item-title" style="font-size: 15px;">Помітив баг?</span>
+                    <span class="list-item-subtitle" style="font-size: 12px;">Обовʼязковий пункт: завжди зверху</span>
+                </div>
+                <div class="fav-checkbox checked" style="margin-left:auto; flex-shrink:0; opacity:.45; pointer-events:none;"></div>
+            </div>`;
+        let html = bugPinned + db.skillHubButtons.filter(btn => !window.isDenied(btn.name)).map((btn, idx) => {
             let isChecked = favs.includes(btn.name) ? 'checked' : '';
             return `
             <div class="list-item" style="cursor:pointer; border-bottom:1px solid var(--border); padding: 12px 16px;" onclick="this.querySelector('.fav-checkbox').classList.toggle('checked')">
@@ -1210,8 +1232,19 @@
         if (!db.skillHubButtons) return;
         let favs = window.getFavorites();
 
+        const bugItem = `
+                <button class="list-item" onclick="window.openBugModal()" style="width:100%; border:none; border-bottom:1px solid var(--border); font-family:inherit; outline:none; display:flex; align-items:center; background: transparent;">
+                    <div style="font-size: 28px; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; margin-right: 12px;">🐞</div>
+                    <div class="list-item-content" style="flex:1; text-align:left;">
+                        <span class="list-item-title">Помітив баг?</span>
+                        <span class="list-item-subtitle">Швиденько опиши, що не так</span>
+                    </div>
+                    <div class="list-item-arrow" style="margin-left: auto;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:18px; height:18px; stroke-width: 2.5;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </div>
+                </button>`;
         if (favs.length === 0) {
-            safeUpdateHTML('favQuickMenuBody', `<div style="padding: 30px 20px; text-align: center; color: var(--text-muted); font-size: 14px; font-weight: 600;">В обраному поки порожньо.<br><br>Додайте функції в меню <b style="color:var(--text-main)">SkillHUB</b> — вони зʼявляться тут.</div>`);
+            safeUpdateHTML('favQuickMenuBody', bugItem + `<div style="padding: 24px 20px; text-align: center; color: var(--text-muted); font-size: 14px; font-weight: 600;">В обраному поки більше нічого.<br><br>Додайте функції через кнопку «Обране» на вкладці SkillHUB.</div>`);
             window.openModalBase('favQuickMenuModal');
             return;
         }
@@ -1235,7 +1268,7 @@
                 </button>`;
             }).join('');
 
-        safeUpdateHTML('favQuickMenuBody', html);
+        safeUpdateHTML('favQuickMenuBody', bugItem + html);
         window.openModalBase('favQuickMenuModal');
     };
 
