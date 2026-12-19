@@ -97,7 +97,7 @@
                 kidsAll.push(...kids);
             });
             out.top = aggRow(me, heads, '👥 ' + kidsAll.length); out.topName = me.name;
-            out.total = totalOf(heads);
+            out.total = totalOf(heads, out.top);
             out.sub = 'Керівник: ' + (me.name || '—'); out.first = 'Керівник / співробітник'; out.count = (view === 'short' ? 'Керівників: ' + heads.length : 'Керівників: ' + heads.length + ' · 👥 ' + kidsAll.length);
             return out;
         }
@@ -105,14 +105,16 @@
         const kids = teamOf(mgr).map(userRow);
         kids.forEach((k, i) => out.rows.push(row(k, i + 1, false)));
         out.top = aggRow(mgr, kids, '👥 ' + kids.length); out.topName = mgr.name;
-        out.total = totalOf(kids);
+        out.total = totalOf(kids, out.top);
         out.sub = 'Керівник: ' + (mgr.name || '—'); out.first = 'Співробітник'; out.count = 'Співробітників: ' + kids.length;
         return out;
     }
     // «Разом»: суми (проценти виконання не сумуються - рахуються від плану)
-    function totalOf(list) {
+    // «Разом» = дані з верхнього рядка керівника (його власні цілі/план/факт), якщо вони внесені; інакше сума по рядках
+    function totalOf(list, top) {
         const r = { name: 'Разом', store: '', total: true, asg: sumOf(list.map(x => x.asg)) || 0, done: sumOf(list.map(x => x.done)) || 0, att: sumOf(list.map(x => x.att)) || 0, secs: sumOf(list.map(x => x.secs)) || 0, avg: null, g: {} };
         GK.forEach(k => { r.g[k] = (k === 'plan' || k === 'eff' || k === 'share') ? { fact: null, goal: null } : { fact: sumOf(list.map(x => x.g[k].fact)), goal: sumOf(list.map(x => x.g[k].goal)) }; });
+        if (top && top.g) GK.forEach(k => { const o = top.g[k]; if (o && (o.fact !== null && o.fact !== undefined || o.goal !== null && o.goal !== undefined)) r.g[k] = { fact: o.fact, goal: o.goal }; });
         return r;
     }
 
