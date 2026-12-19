@@ -935,3 +935,16 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .set-exit{background:var(--card-bg);border:1px solid var(--border);width:42px;height:42px;border-radius:13px;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;transition:transform .15s,background .15s}
 .set-exit:active{transform:scale(.92);background:var(--input-bg)}
 .set-exit img{width:22px;height:22px}
+
+/* Новорічна гірлянда в шапці */
+#nyGarland{display:none;height:44px;margin:-6px 0 -8px;pointer-events:none;overflow:visible}
+body.ny-on #nyGarland{display:block}
+#nyGarland svg{display:block;overflow:visible}
+.ny-b{animation:nyShimmer 3.4s ease-in-out infinite}
+.ny-b .ny-glow{transform-box:fill-box;transform-origin:center;animation:nyPulse 3.4s ease-in-out infinite;animation-delay:inherit}
+@keyframes nyShimmer{0%,100%{filter:brightness(.92) hue-rotate(0deg);opacity:.92}50%{filter:brightness(1.22) hue-rotate(28deg);opacity:1}}
+@keyframes nyPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+.ny-sway{transform-box:fill-box;transform-origin:50% 0;animation:nySway 4.2s ease-in-out infinite}
+.ny-sway2{animation-duration:5.1s;animation-delay:-1.3s}
+@keyframes nySway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.ny-b,.ny-b .ny-glow,.ny-sway{animation:none}}
