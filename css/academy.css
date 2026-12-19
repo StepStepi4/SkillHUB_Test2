@@ -914,3 +914,19 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 .wl-pace .pace-nums span{line-height:1.25;min-height:2.5em;display:flex;align-items:center;justify-content:center;text-align:center}
 .wl-pace .pace-nums div{justify-content:flex-start}
 .wl-pace .pace-nums span{align-items:flex-start}
+
+/* Кнопка оновлення: смуга прогресу, затемнені дані, галочка по завершенні (без обертання стрілок) */
+#acadRefreshBtn{position:relative;overflow:hidden}
+#acadRefreshBtn .rf-ok{position:absolute;inset:0;margin:auto;width:22px;height:22px;opacity:0;transform:scale(.4);color:#10b981;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+#acadRefreshBtn .rf-bar{position:absolute;left:0;bottom:0;height:3px;width:40%;background:#10b981;border-radius:3px;opacity:0;pointer-events:none}
+#acadRefreshBtn.rf-busy{border-color:#10b981;background:var(--input-bg);pointer-events:none}
+#acadRefreshBtn.rf-busy .ui-icon{opacity:.28;transform:scale(.88);transition:opacity .2s,transform .2s}
+#acadRefreshBtn.rf-busy .rf-bar{opacity:1;animation:rfSweep 1s ease-in-out infinite}
+@keyframes rfSweep{0%{left:-40%}100%{left:100%}}
+#acadRefreshBtn.rf-done{border-color:#10b981}
+#acadRefreshBtn.rf-done .ui-icon,#acadRefreshBtn.rf-fail .ui-icon{opacity:0}
+#acadRefreshBtn.rf-done .rf-ok{opacity:1;transform:scale(1)}
+#acadRefreshBtn.rf-fail{border-color:#ef4444}
+#acadRefreshBtn.rf-fail .rf-ok{opacity:1;transform:scale(1);color:#ef4444}
+#acadRefreshBtn.rf-fail .rf-ok path{d:path("M6 6l12 12M18 6L6 18")}
+body.edu-refreshing #cabinetView>:not(.nav-header){opacity:.5;transition:opacity .2s;pointer-events:none}

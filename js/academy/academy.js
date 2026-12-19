@@ -728,9 +728,16 @@
         if (_eduManualBusy) return;
         if (!navigator.onLine) { refreshToast('Немає підключення до інтернету'); return; }
         _eduManualBusy = true;
+        const rb = document.getElementById('acadRefreshBtn'), t0 = Date.now();
+        if (rb) { rb.classList.remove('rf-done', 'rf-fail'); rb.classList.add('rf-busy'); }
+        document.body.classList.add('edu-refreshing');
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
         let r = 'fail';
         try { r = await fetchFreshDataSilent(true); } catch (e) {}
+        const wait = 900 - (Date.now() - t0); if (wait > 0) await new Promise(res => setTimeout(res, wait));   // щоб початок було видно навіть при миттєвій відповіді
         _eduManualBusy = false;
+        document.body.classList.remove('edu-refreshing');
+        if (rb) { rb.classList.remove('rf-busy'); rb.classList.add(r === 'ok' ? 'rf-done' : 'rf-fail'); setTimeout(() => rb.classList.remove('rf-done', 'rf-fail'), 1500); }
         refreshToast(r === 'ok' ? 'Дані оновлено' : r === 'pending' ? 'Є невідправлені зміни — спробуйте за мить' : r === 'offline' ? 'Немає підключення до інтернету' : r === 'noauth' ? 'Потрібен повторний вхід' : 'Не вдалося оновити. Спробуйте ще раз');
     }
 
@@ -905,6 +912,20 @@
         } catch (e) {}
         try { window.dispatchEvent(new CustomEvent('skillhub-user')); } catch (e) {}
     }
+
+    // «Вийти з Академії» тепер в Опціях: рядок видно лише коли є активна сесія
+    window.acadLogout = function () {
+        if (!confirm('Вийти з особистого кабінету Академії?')) return;
+        logout(false, true);
+    };
+    function syncAcadLogoutRow() {
+        const r = document.getElementById('acadLogoutRow'); if (!r) return;
+        let on = false; try { on = !!localStorage.getItem('skillhub_user'); } catch (e) {}
+        r.style.display = on ? '' : 'none';
+    }
+    window.addEventListener('skillhub-user', syncAcadLogoutRow);
+    document.addEventListener('DOMContentLoaded', syncAcadLogoutRow);
+    setTimeout(syncAcadLogoutRow, 800);
 
     function logout(forced = false, explicit = false, reason = '') {
         stopSessionHeartbeat();

@@ -285,6 +285,14 @@
                 <div class="list-item-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:18px; height:18px; stroke-width: 2.5;"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
             </button>
 
+            <button class="list-item" id="acadLogoutRow" data-func="Вийти з Академії" style="display:none" onclick="window.acadLogout()">
+                <img class="set-ico wn-ico" src="assets/icons/academy/exit.svg" alt="">
+                <div class="list-item-content">
+                    <span class="list-item-title">Вийти з Академії</span>
+                    <span class="list-item-subtitle">Завершити сесію в особистому кабінеті</span>
+                </div>
+            </button>
+
             <button class="list-item" id="whatsNewRow" data-func="Що нового" onclick="window.openWhatsNew()">
                 <img class="set-ico wn-ico" src="assets/icons/ui/whats-new.svg" alt="">
                 <div class="list-item-content">
@@ -1037,11 +1045,10 @@
                     <img src="assets/icons/academy/achievement.svg" class="ui-icon">
                     <div class="notification-dot" id="achNotificationDot"></div>
                 </button>
-                <button class="back-btn-sleek" onclick="forceRefresh()" title="Оновлення">
+                <button class="back-btn-sleek" id="acadRefreshBtn" onclick="forceRefresh()" title="Оновлення">
                     <img src="assets/icons/academy/update.svg" class="ui-icon">
-                </button>
-                <button class="back-btn-sleek" onclick="logout(false, true)" title="Вийти">
-                    <img src="assets/icons/academy/exit.svg" class="ui-icon">
+                    <svg class="rf-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    <span class="rf-bar"></span>
                 </button>
             </div>
         </div>
