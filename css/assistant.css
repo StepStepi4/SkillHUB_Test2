@@ -930,3 +930,8 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .fb-bug-prev{position:relative;align-items:center;gap:10px}
 .fb-bug-prev img{max-height:110px;max-width:100%;border-radius:10px;border:1px solid var(--border);object-fit:cover}
 .fb-bug-prev button{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;border:none;background:var(--text-main);color:var(--card-bg);font-size:13px;cursor:pointer}
+
+.set-top{display:flex;justify-content:flex-end;padding:0 0 10px}
+.set-exit{background:var(--card-bg);border:1px solid var(--border);width:42px;height:42px;border-radius:13px;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;transition:transform .15s,background .15s}
+.set-exit:active{transform:scale(.92);background:var(--input-bg)}
+.set-exit img{width:22px;height:22px}
