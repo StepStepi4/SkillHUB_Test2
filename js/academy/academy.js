@@ -915,13 +915,15 @@
 
     // «Вийти з Академії» тепер в Опціях: рядок видно лише коли є активна сесія
     window.acadLogout = function () {
+        let on = false; try { on = !!localStorage.getItem('skillhub_user'); } catch (e) {}
+        if (!on) { alert('Ти не ввійшов в особистий кабінет Академії.'); return; }
         if (!confirm('Вийти з особистого кабінету Академії?')) return;
         logout(false, true);
     };
     function syncAcadLogoutRow() {
         const r = document.getElementById('acadLogoutRow'); if (!r) return;
         let on = false; try { on = !!localStorage.getItem('skillhub_user'); } catch (e) {}
-        r.style.display = on ? '' : 'none';
+        r.style.opacity = on ? '' : '.55';
     }
     window.addEventListener('skillhub-user', syncAcadLogoutRow);
     document.addEventListener('DOMContentLoaded', syncAcadLogoutRow);
