@@ -953,3 +953,15 @@ body.ny-on   .ny-garland{display:block}
 .ny-sway2{animation-duration:5.1s;animation-delay:-1.3s}
 @keyframes nySway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @media (prefers-reduced-motion:reduce){.ny-b,.ny-b .ny-glow,.ny-sway{animation:none}}
+
+/* Резерви: дата видачі (зелена - вже в магазині, червона - ще ні) */
+.rz-deliv { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; margin-top:6px; border:1px solid transparent; }
+.rz-deliv .rz-deliv-l { font-size:9px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; opacity:.75; }
+.rz-deliv.ok { background:rgba(34,168,90,.14); color:#1a8d4b; border-color:rgba(34,168,90,.28); }
+.rz-deliv.wait { background:var(--danger-bg); color:var(--danger); border-color:rgba(220,53,69,.25); }
+[data-theme="dark"] .rz-deliv.ok { color:#4fd18a; }
+
+/* Жорстка прив'язка до екрана: без зсуву вмісту вліво/вправо */
+html, body { width:100%; max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; }
+body { position:relative; }
+.container, .page, #academyApp { max-width:100%; overflow-x:clip; }

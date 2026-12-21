@@ -1998,6 +1998,15 @@ window.saveStore = function() {
                 }
             }
 
+            let delivHtml = "";
+            if (r.deliv) {
+                const dm = String(r.deliv).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+                if (dm) {
+                    const dd = new Date(+dm[3], +dm[2] - 1, +dm[1]), now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    const ready = dd <= t0;
+                    delivHtml = `<div class="rz-deliv ${ready ? 'ok' : 'wait'}" title="${ready ? 'Вже в магазині' : 'Ще не в магазині'}"><span class="rz-deliv-l">Видача</span>${String(dm[1]).padStart(2,'0')}.${String(dm[2]).padStart(2,'0')}.${dm[3]}</div>`;
+                }
+            }
             let qtyHtml = "";
             if (r.qty) {
                 qtyHtml = `<div style="background: var(--input-bg); color: var(--text-main); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); margin-top: 6px;">📦 ${window.escapeHTML(r.qty)} шт</div>`;
@@ -2011,7 +2020,7 @@ window.saveStore = function() {
                     </div>
                     <span class="list-item-subtitle rezervy-cat" style="${catStyle}; margin-top:4px;">${window.escapeHTML(r.cat)}</span>${garantiyaHtml}
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                        ${qtyHtml}${sellerHtml}
+                        ${qtyHtml}${sellerHtml}${delivHtml}
                     </div>
                     ${articleHtml}
                 </div>
