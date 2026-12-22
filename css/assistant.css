@@ -971,6 +971,8 @@ body { position:relative; }
 
 /* Резерви: рамка ціни на рівні початку назви моделі */
 .list-item:has(.rz-right) { align-items: stretch; }
-.rz-right { display:flex; flex-direction:column; justify-content:space-between; align-items:stretch; width:124px; flex-shrink:0; gap:8px; margin-left:8px; }
-.rz-right .rezervy-price { box-sizing:border-box; width:100%; justify-content:center; padding:8px 12px; font-weight:800; margin:0; }
-.rz-right .rz-deliv { box-sizing:border-box; width:100%; text-align:center; margin:0; }
+.rz-right { display:flex; flex-direction:column; justify-content:space-between; align-items:stretch; width:102px; flex-shrink:0; gap:8px; margin-left:8px; }
+.rz-right .rezervy-price { box-sizing:border-box; width:100%; justify-content:center; gap:5px; padding:7px 6px; font-weight:800; margin:0; }
+.rz-right .rz-deliv { box-sizing:border-box; width:100%; text-align:center; margin:0; font-size:8.5px; padding:5px 2px; letter-spacing:0; }
+.rz-right .rz-pay { width:16px; height:16px; }
+.rz-right .rz-pay svg { width:16px; height:16px; }
