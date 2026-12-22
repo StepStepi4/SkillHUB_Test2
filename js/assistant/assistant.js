@@ -2589,13 +2589,22 @@ window.saveStore = function() {
             else if (isPackage || uName.includes('НАЛАШТУВАННЯ')) cls = 'brand-settings';
             else if (uName.includes('МОНТАЖ') || uName.includes('ПІДКЛЮЧЕННЯ') || uName.includes('ВСТАНОВЛЕННЯ')) cls = 'brand-install';
 
-            if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.kind === 'setup' ? 'Налаштування' : 'Ліцензійне ПЗ'; }
+            if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.tag || (stackHit.kind === 'setup' ? 'Налаштування' : 'Ліцензійне ПЗ'); }
+            else if (isPackage && /МОНТАЖ \/ ПІДКЛЮЧЕННЯ|^МОНТАЖ$/.test(uName)) brand = 'Монтаж';
             let discountVal = t && t.discount ? t.discount : "";
 
             return { name, brand, title, numCost, label, cls, isFocus, code: serviceCode, isPackage, descToggleHTML: '', discount: discountVal };
         });
 
-        dataForSort.sort((a, b) => { if (a.isFocus && !b.isFocus) return -1; if (!a.isFocus && b.isFocus) return 1; return b.numCost - a.numCost; });
+        // порядок: 🔥 фокусні -> окремі послуги SUPPORT/ЕКТА (за ціною) -> стопки за логікою (налаштування, монтаж, ПЗ, антивіруси, кінотеатри, складання)
+        const stackRank = s => {
+            if (!s.isPackage) return 0;
+            const u = String(s.name).toLowerCase();
+            const R = [[/смартфон|планшет/, 10], [/ноутбук|(^|\s)пк/, 11], [/(^|\s)tv(\s|$)|телевіз|піксел/, 12], [/техніки|годин/, 13], [/монтаж|підключення/, 20],
+                [/операц|windows/, 30], [/офісн|office/, 31], [/програмне|parallel/, 32], [/антивір|eset/, 33], [/театр|sweet/, 40], [/складання/, 50]];
+            const f = R.find(x => x[0].test(u)); return f ? f[1] : 60;
+        };
+        dataForSort.sort((a, b) => { if (a.isFocus && !b.isFocus) return -1; if (!a.isFocus && b.isFocus) return 1; const ra = stackRank(a), rb = stackRank(b); if (ra !== rb) return ra - rb; return b.numCost - a.numCost; });
         return dataForSort;
     }
 
