@@ -1991,7 +1991,8 @@ window.saveStore = function() {
                 if (isMarketplaceSeller || artUpper.startsWith("PRM") || artUpper.startsWith("RMP") || artUpper.startsWith("RPM")) {
                     if (art.length > 4) {
                         let p2 = art.slice(-4);
-                        articleHtml = `<div style="font-size: 12px; color: var(--text-muted); font-family: monospace;">.......<span style="font-weight: 700; font-size: 15px; color: var(--text-main);">${window.escapeHTML(p2)}</span></div>`;
+                        const pm = art.match(/^[A-Za-z]{2,4}/); const pre = pm ? pm[0].toUpperCase() : '';
+                        articleHtml = `<div style="font-size: 12px; color: var(--text-muted); font-family: monospace;">${window.escapeHTML(pre)}……<span style="font-weight: 700; font-size: 15px; color: var(--text-main);">${window.escapeHTML(p2)}</span></div>`;
                     } else {
                         articleHtml = `<div style="font-size: 14px; font-weight: 700; color: var(--text-main); font-family: monospace;">${window.escapeHTML(art)}</div>`;
                     }
@@ -2027,10 +2028,11 @@ window.saveStore = function() {
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                         ${qtyHtml}${sellerHtml}
                     </div>
-                    ${(articleHtml || delivHtml) ? `<div style="display:flex; align-items:center; flex-wrap:nowrap; gap:6px; margin-top:6px; min-width:0;">${articleHtml ? `<span style="white-space:nowrap;">${articleHtml}</span>` : ''}${delivHtml}</div>` : ''}
+                    ${articleHtml ? `<div style="margin-top:6px; white-space:nowrap;">${articleHtml}</div>` : ''}
                 </div>
-                <div class="list-item-value rezervy-price" style="display:flex; align-items:center; gap:8px;">
-                    ${payHtml}${Math.round(r.price).toLocaleString('uk-UA')} ₴${discountIconHtml}
+                <div class="rz-right">
+                    <div class="list-item-value rezervy-price">${payHtml}${Math.round(r.price).toLocaleString('uk-UA')} ₴${discountIconHtml}</div>
+                    ${delivHtml}
                 </div>
             </div>`;
         }).join('');
