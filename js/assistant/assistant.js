@@ -2010,8 +2010,8 @@ window.saveStore = function() {
                 }
             }
             let payHtml = "";
-            if (r.pay === 'paid') payHtml = `<img class="rz-pay" src="assets/icons/ui/oplacheno.svg" alt="Сплачено" title="Сплачено">`;
-            else if (r.pay === 'unpaid') payHtml = `<img class="rz-pay" src="assets/icons/ui/oplata%20pri%20poluchenii.svg" alt="Оплата при отриманні" title="Оплата при отриманні">`;
+            if (r.pay === 'paid') payHtml = `<span class="rz-pay paid" title="Сплачено"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="#22a85a"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+            else if (r.pay === 'unpaid') payHtml = `<span class="rz-pay unpaid" title="Оплата при отриманні"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="#f59e0b"/><rect x="5" y="8" width="14" height="8" rx="1.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="7.6" cy="12" r=".9" fill="#fff"/><circle cx="16.4" cy="12" r=".9" fill="#fff"/></svg></span>`;
             let qtyHtml = "";
             if (r.qty) {
                 qtyHtml = `<div style="background: var(--input-bg); color: var(--text-main); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); margin-top: 6px;">📦 ${window.escapeHTML(r.qty)} шт</div>`;

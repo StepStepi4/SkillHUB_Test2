@@ -959,7 +959,8 @@ body.ny-on   .ny-garland{display:block}
 .rz-deliv.ok { background:rgba(34,168,90,.16); color:#1a8d4b; }
 .rz-deliv.wait { background:var(--danger-bg); color:var(--danger); }
 [data-theme="dark"] .rz-deliv.ok { color:#4fd18a; }
-.rz-pay { flex:0 0 auto; width:22px; height:22px; object-fit:contain; display:block; }
+.rz-pay { flex:0 0 auto; display:inline-flex; width:22px; height:22px; }
+.rz-pay svg { display:block; }
 
 /* Жорстка прив'язка до екрана: без зсуву вмісту вліво/вправо */
 html, body { width:100%; max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; }
@@ -967,4 +968,3 @@ body { position:relative; }
 .container, .page, #academyApp { max-width:100%; overflow-x:clip; }
 
 .rz-meta { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
-.rz-meta .rz-pay { width:26px; height:26px; }
