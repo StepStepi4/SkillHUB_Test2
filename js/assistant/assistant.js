@@ -285,7 +285,9 @@
             const u = String(name || '').toUpperCase();
             if (u.includes('PARALLEL')) val = 'parallel_desktop';
             else if (u.includes('ЕКТА') || u.includes('EKTA')) val = 'logo_ekta';
-            else if (u.includes('ESET')) val = 'logo_eset';
+            else if (u.includes('ESET') || u.includes('АНТИВІРУС')) val = 'logo_eset';
+            else if (u.includes('ОПЕРАЦ') || u.includes('ОФІСН')) val = 'logo_microsoft';
+            else if (u.includes('ПРОГРАМНЕ ЗАБЕЗПЕЧЕННЯ')) val = 'parallel_desktop';
             else if (u.includes('WINDOWS') && u.includes('ESD') || u.includes('OFFICE') && u.includes('ESD')) val = 'logo_microsoft';
             else if (u.includes('ЕПЗ')) return '';
             else {
@@ -1989,12 +1991,12 @@ window.saveStore = function() {
                 if (isMarketplaceSeller || artUpper.startsWith("PRM") || artUpper.startsWith("RMP") || artUpper.startsWith("RPM")) {
                     if (art.length > 4) {
                         let p2 = art.slice(-4);
-                        articleHtml = `<div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; font-family: monospace;">.......<span style="font-weight: 700; font-size: 15px; color: var(--text-main);">${window.escapeHTML(p2)}</span></div>`;
+                        articleHtml = `<div style="font-size: 12px; color: var(--text-muted); font-family: monospace;">.......<span style="font-weight: 700; font-size: 15px; color: var(--text-main);">${window.escapeHTML(p2)}</span></div>`;
                     } else {
-                        articleHtml = `<div style="font-size: 14px; font-weight: 700; color: var(--text-main); margin-top: 6px; font-family: monospace;">${window.escapeHTML(art)}</div>`;
+                        articleHtml = `<div style="font-size: 14px; font-weight: 700; color: var(--text-main); font-family: monospace;">${window.escapeHTML(art)}</div>`;
                     }
                 } else {
-                    articleHtml = `<div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">Код на сайті Rozetka <span style="font-family: monospace; font-weight: 600; color: var(--text-main);">${window.escapeHTML(art)}</span></div>`;
+                    articleHtml = `<div style="font-size: 12px; color: var(--text-muted);">Код на сайті Rozetka <span style="font-family: monospace; font-weight: 600; color: var(--text-main);">${window.escapeHTML(art)}</span></div>`;
                 }
             }
 
@@ -2004,9 +2006,12 @@ window.saveStore = function() {
                 if (dm) {
                     const dd = new Date(+dm[3], +dm[2] - 1, +dm[1]), now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                     const ready = dd <= t0;
-                    delivHtml = `<div class="rz-deliv ${ready ? 'ok' : 'wait'}" title="${ready ? 'Вже в магазині' : 'Ще не в магазині'}"><span class="rz-deliv-l">Видача</span>${String(dm[1]).padStart(2,'0')}.${String(dm[2]).padStart(2,'0')}.${dm[3]}</div>`;
+                    delivHtml = `<span class="rz-deliv ${ready ? 'ok' : 'wait'}" title="${ready ? 'Вже в магазині' : 'Ще не в магазині'}">Видача ${String(dm[1]).padStart(2,'0')}.${String(dm[2]).padStart(2,'0')}.${dm[3]}</span>`;
                 }
             }
+            let payHtml = "";
+            if (r.pay === 'paid') payHtml = `<img class="rz-pay" src="assets/icons/ui/oplacheno.svg" alt="Сплачено" title="Сплачено">`;
+            else if (r.pay === 'unpaid') payHtml = `<img class="rz-pay" src="assets/icons/ui/oplata%20pri%20poluchenii.svg" alt="Оплата при отриманні" title="Оплата при отриманні">`;
             let qtyHtml = "";
             if (r.qty) {
                 qtyHtml = `<div style="background: var(--input-bg); color: var(--text-main); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); margin-top: 6px;">📦 ${window.escapeHTML(r.qty)} шт</div>`;
@@ -2020,12 +2025,13 @@ window.saveStore = function() {
                     </div>
                     <span class="list-item-subtitle rezervy-cat" style="${catStyle}; margin-top:4px;">${window.escapeHTML(r.cat)}</span>${garantiyaHtml}
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                        ${qtyHtml}${sellerHtml}${delivHtml}
+                        ${qtyHtml}${sellerHtml}
                     </div>
-                    ${articleHtml}
+                    ${(articleHtml || delivHtml) ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:6px;">${articleHtml}${delivHtml}</div>` : ''}
                 </div>
-                <div class="list-item-value rezervy-price" style="display:flex; align-items:center;">
-                    ${Math.round(r.price).toLocaleString('uk-UA')} ₴${discountIconHtml}
+                <div class="list-item-value rezervy-price" style="display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:6px;">
+                    <span style="display:flex; align-items:center;">${Math.round(r.price).toLocaleString('uk-UA')} ₴${discountIconHtml}</span>
+                    ${payHtml}
                 </div>
             </div>`;
         }).join('');
@@ -2527,6 +2533,8 @@ window.saveStore = function() {
         `;
     }
 
+    window.svcStackOf = function(name) { const n = normalizeServiceName(name); return (db.svcStacks || []).find(x => normalizeServiceName(x.name) === n) || null; };
+
     function calculateServicesArray(item, p) {
         if(!item) return [];
         const focusList = item.focusServices ? String(item.focusServices).split('|').map(s => normalizeServiceName(s)) : [];
@@ -2534,7 +2542,7 @@ window.saveStore = function() {
 
         const dataForSort = servicesNames.map(name => {
             let exactBrand = db.serviceBrands ? window.findInDb(db.serviceBrands, name) : "";
-            const brandMatch = name.match(brandRegex); const brand = exactBrand || (brandMatch ? brandMatch[1] : "");
+            const brandMatch = name.match(brandRegex); let brand = exactBrand || (brandMatch ? brandMatch[1] : "");
             let title = name.replace(/^\[(.*?)\]\s*/, "").trim(); let nameClean = normalizeServiceName(name); let isFocus = false;
 
             if(title.includes('🔥')) { isFocus = true; title = title.replace('🔥', '').trim(); } else if (focusList.includes(nameClean)) isFocus = true;
@@ -2545,6 +2553,7 @@ window.saveStore = function() {
             if (p > 0) t = matchingTariffs.find(x => p >= x.minPrice && p <= x.maxPrice);
             if (!t && matchingTariffs.length > 0) { t = matchingTariffs.find(x => p >= x.minPrice && p <= x.maxPrice || (p === 0 && x.minPrice === 0)); if (!t) t = matchingTariffs[0]; }
 
+            const stackHit = window.svcStackOf(name);
             let uName = String(name).toUpperCase();
             let isStaticEpz = (uName.includes('WINDOWS') || uName.includes('OFFICE') || uName.includes('ESD') || uName.includes('[ESD]')) && !uName.includes('НАЛАШТУВАННЯ') && !uName.includes('ВСТАНОВЛЕННЯ') && !uName.includes('АНТИВІРУС') && !uName.includes('PARALLEL');
 
@@ -2559,6 +2568,7 @@ window.saveStore = function() {
                 if (!isPackage && db.tariffs.some(x => x.cat && normalizeServiceName(x.cat) === nameClean)) isPackage = true;
             }
 
+            if (stackHit) isPackage = true;
             let numCost = 0; let label = "Дізнатись"; let serviceCode = t && t.code ? t.code : window.findInDb(db.serviceCodes, name);
 
             if (isPackage) { label = "Обрати пакет"; }
@@ -2580,6 +2590,7 @@ window.saveStore = function() {
             else if (isPackage || uName.includes('НАЛАШТУВАННЯ')) cls = 'brand-settings';
             else if (uName.includes('МОНТАЖ') || uName.includes('ПІДКЛЮЧЕННЯ') || uName.includes('ВСТАНОВЛЕННЯ')) cls = 'brand-install';
 
+            if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.kind === 'setup' ? 'Налаштування' : 'Ліцензійне ПЗ'; }
             let discountVal = t && t.discount ? t.discount : "";
 
             return { name, brand, title, numCost, label, cls, isFocus, code: serviceCode, isPackage, descToggleHTML: '', discount: discountVal };
@@ -3147,8 +3158,8 @@ window.saveStore = function() {
     const SETUP_GROUPS = {
         setup: [
             { key: 'pc', label: 'Ноутбуки / ПК', kw: ['пк та ноутбук', 'ноутбук'] },
-            { key: 'phone', label: 'Смартфони / Планшети', kw: ['смартфон', 'ios'] },
-            { key: 'tv', label: 'Телевізори / Приставки', kw: ['телевізор'] }
+            { key: 'phone', label: 'Смартфони / Планшети', kw: ['смартфон', 'ios', 'поклейк'] },
+            { key: 'tv', label: 'Телевізори / Приставки', kw: ['телевізор', 'піксел', ' tv'] }
         ],
         antivirus: [
             { key: 'pc', label: 'Ноутбуки / ПК', kw: ['для пк'] },
@@ -3241,6 +3252,14 @@ window.saveStore = function() {
 
     window.openModal = function(name, code = "", priceLabel = "", discount = "") {
         let nameClean = normalizeServiceName(name); let u = String(name).toUpperCase();
+        const stk = window.svcStackOf(name);
+        if (stk) {
+            document.getElementById('modalTitle').innerText = stk.name; window.openModalBase('descModal');
+            if (stk.kind === 'antivirus') window.renderSetupModal(stk.name, 'antivirus');
+            else if (stk.kind === 'setup') window.renderSetupModal(stk.name, 'setup');
+            else window.renderDirectListModal([stk.name]);
+            return;
+        }
         let isSetupCategory = db.tariffs.some(t => t.cat && normalizeServiceName(t.cat) === nameClean);
         let isStaticEpz = (u.includes('WINDOWS') || u.includes('OFFICE') || u.includes('ESD') || u.includes('[ESD]')) && !u.includes('НАЛАШТУВАННЯ') && !u.includes('ВСТАНОВЛЕННЯ') && !u.includes('АНТИВІРУС') && !u.includes('PARALLEL');
 
