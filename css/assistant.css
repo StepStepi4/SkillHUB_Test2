@@ -955,7 +955,7 @@ body.ny-on   .ny-garland{display:block}
 @media (prefers-reduced-motion:reduce){.ny-b,.ny-b .ny-glow,.ny-sway{animation:none}}
 
 /* Резерви: дата видачі (зелена - вже в магазині, червона - ще ні); стиль як у позначки продавця, без рамки */
-.rz-deliv { display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase; padding:4px 8px; border-radius:6px; width:max-content; }
+.rz-deliv { display:inline-block; white-space:nowrap; font-size:10px; font-weight:700; text-transform:uppercase; padding:4px 8px; border-radius:6px; width:max-content; }
 .rz-deliv.ok { background:rgba(34,168,90,.16); color:#1a8d4b; }
 .rz-deliv.wait { background:var(--danger-bg); color:var(--danger); }
 [data-theme="dark"] .rz-deliv.ok { color:#4fd18a; }
