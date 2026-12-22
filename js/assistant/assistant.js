@@ -1996,7 +1996,7 @@ window.saveStore = function() {
                         articleHtml = `<div style="font-size: 14px; font-weight: 700; color: var(--text-main); font-family: monospace;">${window.escapeHTML(art)}</div>`;
                     }
                 } else {
-                    articleHtml = `<div style="font-size: 12px; color: var(--text-muted);">Код на сайті Rozetka <span style="font-family: monospace; font-weight: 600; color: var(--text-main);">${window.escapeHTML(art)}</span></div>`;
+                    articleHtml = `<div style="font-size: 11px; color: var(--text-muted); white-space:nowrap;">Код на сайті <span style="font-family: monospace; font-weight: 600; color: var(--text-main);">${window.escapeHTML(art)}</span></div>`;
                 }
             }
 
@@ -2027,7 +2027,7 @@ window.saveStore = function() {
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                         ${qtyHtml}${sellerHtml}
                     </div>
-                    ${(articleHtml || delivHtml || payHtml) ? `<div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin-top:6px;">${articleHtml ? `<span style="white-space:nowrap;">${articleHtml}</span>` : ''}${delivHtml}${payHtml}</div>` : ''}
+                    ${(articleHtml || delivHtml || payHtml) ? `<div style="display:flex; align-items:center; flex-wrap:nowrap; gap:6px; margin-top:6px; min-width:0;">${articleHtml ? `<span style="white-space:nowrap;">${articleHtml}</span>` : ''}${delivHtml}${payHtml}</div>` : ''}
                 </div>
                 <div class="list-item-value rezervy-price" style="display:flex; align-items:center;">
                     ${Math.round(r.price).toLocaleString('uk-UA')} ₴${discountIconHtml}
