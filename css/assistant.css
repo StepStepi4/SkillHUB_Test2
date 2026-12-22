@@ -959,7 +959,7 @@ body.ny-on   .ny-garland{display:block}
 .rz-deliv.ok { background:rgba(34,168,90,.16); color:#1a8d4b; }
 .rz-deliv.wait { background:var(--danger-bg); color:var(--danger); }
 [data-theme="dark"] .rz-deliv.ok { color:#4fd18a; }
-.rz-pay { width:30px; height:30px; object-fit:contain; display:block; }
+.rz-pay { width:24px; height:24px; object-fit:contain; display:block; }
 
 /* Жорстка прив'язка до екрана: без зсуву вмісту вліво/вправо */
 html, body { width:100%; max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; }
