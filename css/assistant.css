@@ -965,3 +965,6 @@ body.ny-on   .ny-garland{display:block}
 html, body { width:100%; max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; }
 body { position:relative; }
 .container, .page, #academyApp { max-width:100%; overflow-x:clip; }
+
+.rz-meta { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.rz-meta .rz-pay { width:26px; height:26px; }
