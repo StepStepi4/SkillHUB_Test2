@@ -2027,7 +2027,7 @@ window.saveStore = function() {
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                         ${qtyHtml}${sellerHtml}
                     </div>
-                    ${(articleHtml || delivHtml || payHtml) ? `<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; margin-top:6px;"><span style="display:flex; align-items:center; gap:8px;">${delivHtml}${payHtml}</span>${articleHtml ? `<span style="white-space:nowrap; margin-left:auto;">${articleHtml}</span>` : ''}</div>` : ''}
+                    ${(articleHtml || delivHtml || payHtml) ? `<div style="display:flex; align-items:center; gap:8px; margin-top:6px;">${articleHtml ? `<span style="white-space:nowrap;">${articleHtml}</span>` : ''}${delivHtml}${payHtml ? `<span style="margin-left:auto; display:flex;">${payHtml}</span>` : ''}</div>` : ''}
                 </div>
                 <div class="list-item-value rezervy-price" style="display:flex; align-items:center;">
                     ${Math.round(r.price).toLocaleString('uk-UA')} ₴${discountIconHtml}
