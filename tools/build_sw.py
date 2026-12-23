@@ -17,6 +17,21 @@ _ext = {os.path.splitext(n)[0]: os.path.splitext(n)[1] for n in os.listdir(os.pa
 with open(os.path.join(ROOT, 'js', 'core', 'service-images.js'), 'w', encoding='utf-8') as _f:
     _f.write('/* Автогенерується tools/build_sw.py: файли в assets/service */\nwindow.SERVICE_IMG_FILES = ' + __import__('json').dumps({n: _ext[n] for n in _sv}, ensure_ascii=False) + ';\n')
 
+# Картинки категорій (assets/group): PNG/JPG -> WEBP автоматично, маніфест для клієнта
+_gd = os.path.join(ROOT, 'assets', 'group'); os.makedirs(_gd, exist_ok=True)
+for _n in sorted(os.listdir(_gd)):
+    if _n.lower().endswith(('.png', '.jpg', '.jpeg')):
+        try:
+            from PIL import Image
+            _im = Image.open(os.path.join(_gd, _n)); _im.save(os.path.join(_gd, os.path.splitext(_n)[0] + '.webp'), 'WEBP', quality=88, method=6)
+            os.remove(os.path.join(_gd, _n))
+        except Exception as _e:
+            print('WEBP не створено для', _n, _e)
+_gl = sorted(os.listdir(_gd))
+_gm = {os.path.splitext(n)[0]: os.path.splitext(n)[1] for n in _gl if n.lower().endswith(('.webp', '.png', '.jpg', '.jpeg'))}
+with open(os.path.join(ROOT, 'js', 'core', 'group-images.js'), 'w', encoding='utf-8') as _f:
+    _f.write('/* Автогенерується tools/build_sw.py: файли в assets/group */\nwindow.GROUP_IMG_FILES = ' + __import__('json').dumps(_gm, ensure_ascii=False) + ';\n')
+
 files = ['./'] + ['./' + f for f in INCLUDE_FILES]
 for d in INCLUDE_DIRS:
     for base, _, names in os.walk(os.path.join(ROOT, d)):

@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-16b7c710a8';
+const VERSION = 'v-88c1d4fc17';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -75,6 +75,8 @@ const SHELL = [
   "./assets/fonts/Inter-Medium.woff",
   "./assets/fonts/Inter-Regular.woff",
   "./assets/fonts/Inter-SemiBold.woff",
+  "./assets/group/.gitkeep",
+  "./assets/group/1",
   "./assets/icons/academy/Target.svg",
   "./assets/icons/academy/achievement.svg",
   "./assets/icons/academy/course.svg",
@@ -165,6 +167,7 @@ const SHELL = [
   "./assets/icons/ui/whats-new.svg",
   "./assets/service/Montazh_VPT.webp",
   "./assets/service/Nalashtuvannja.webp",
+  "./assets/service/Parallel_Desktop.webp",
   "./assets/service/Parallel_Desktop_26.webp",
   "./assets/service/Perevirka_na_bp.webp",
   "./assets/service/ekta_gar_povn_zakhystu.webp",
@@ -216,6 +219,7 @@ const SHELL = [
   "./js/core/emoji-icons.js",
   "./js/core/errlog.js",
   "./js/core/fx.js",
+  "./js/core/group-images.js",
   "./js/core/newyear.js",
   "./js/core/richtext.js",
   "./js/core/search.js",
