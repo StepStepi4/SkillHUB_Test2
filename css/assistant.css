@@ -714,7 +714,7 @@ html.post-upd body { overflow: hidden; }
 
 /* Картинка сервісу в модальному вікні: швидка плавна розгортка */
 .svc-hero { margin: 0 0 14px; transform-origin: top center; animation: svcHeroIn .34s cubic-bezier(.2,.8,.2,1) both; }
-.svc-hero-img { border-radius: 20px; overflow: hidden; background: var(--input-bg); box-shadow: 0 10px 28px rgba(0,0,0,.18); aspect-ratio: 1 / 1; max-height: 56vh; margin: 0 auto; }
+.svc-hero-img { border-radius: 20px; overflow: hidden; background: var(--input-bg); aspect-ratio: 1 / 1; max-height: 56vh; margin: 0 auto; }
 .svc-hero-img img { display: block; width: 100%; height: 100%; object-fit: cover; animation: svcImgIn .42s cubic-bezier(.2,.8,.2,1) both; }
 .svc-cap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px 2px; text-align: center; animation: svcCapIn .4s .08s cubic-bezier(.2,.8,.2,1) both; }
 .svc-cap-line { width: 38px; height: 4px; border-radius: 2px; background: var(--primary); }
@@ -916,7 +916,7 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .fb-bug-note{font-size:12.5px;color:var(--text-muted,#888);line-height:1.4}
 .fb-bug .btn{width:100%}
 
-.sc-thumb{flex:none;width:54px;height:54px;border-radius:12px;overflow:hidden;background:var(--input-bg);box-shadow:0 2px 8px rgba(0,0,0,.12);align-self:center}
+.sc-thumb{flex:none;width:54px;height:54px;border-radius:12px;overflow:hidden;background:var(--input-bg);align-self:center}
 .sc-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 
 /* Кнопки вибору типу в «Налаштування» / «Антивіруси» */
@@ -925,7 +925,7 @@ input[type="range"].fb-slider::-webkit-slider-thumb{width:26px !important;height
 .setup-seg-2{grid-template-columns:1fr 1fr}
 .setup-seg-3{grid-template-columns:repeat(3,1fr)}
 .setup-seg-btn{font:inherit;font-size:13px;font-weight:600;line-height:1.25;min-height:46px;padding:8px 6px;border-radius:12px;border:0;background:transparent;color:var(--text-main);cursor:pointer;text-align:center;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,box-shadow .15s}
-.setup-seg-btn.active{background:#10b981;color:#fff;box-shadow:0 2px 8px rgba(16,185,129,.35)}
+.setup-seg-btn.active{background:#10b981;color:#fff}
 
 .fb-bug-add{font:inherit;font-size:14px;font-weight:600;padding:11px 12px;border-radius:12px;border:1.5px dashed var(--border);background:transparent;color:var(--text-main);cursor:pointer;width:100%}
 .fb-bug-prev{position:relative;align-items:center;gap:10px}

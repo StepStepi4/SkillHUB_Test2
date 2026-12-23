@@ -307,17 +307,21 @@
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
     };
     // картинка категорії (стопки): колонки «Назва категорії» + «Картинка» -> assets/group
-    window.groupHeroHTML = function(stackName) {
+    window.groupImageSrc = function(stackName) {
         const m = (db && db.groupImages) || {}, k = svcKey(stackName); if (!k) return '';
         const hit = Object.keys(m).find(x => svcKey(x) === k); if (!hit) return '';
         const files = window.GROUP_IMG_FILES || {}, fk = svcFileKey(m[hit]);
         const real = Object.keys(files).find(n => svcFileKey(n) === fk) || String(m[hit]);
-        const src = 'assets/group/' + encodeURIComponent(real) + (files[real] || '.webp');
+        return 'assets/group/' + encodeURIComponent(real) + (files[real] || '.webp');
+    };
+    window.groupHeroHTML = function(stackName) {
+        const src = window.groupImageSrc(stackName); if (!src) return '';
         return `<div class="svc-hero"><div class="svc-hero-img"><img src="${src}" alt="" decoding="async" onerror="this.closest('.svc-hero').remove()"></div>`
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
     };
     window.serviceThumbHTML = function(name) {
-        const src = window.serviceImageSrc(name); if (!src) return '';
+        const stk = window.svcStackOf ? window.svcStackOf(name) : null;
+        const src = (stk && window.groupImageSrc(stk.name)) || window.serviceImageSrc(name); if (!src) return '';
         return `<span class="sc-thumb"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.sc-thumb').remove()"></span>`;
     };
 
@@ -2765,7 +2769,8 @@ window.saveStore = function() {
 
                     setTimeout(() => {
                         let toggleWrapper = elServiceList.querySelector('.desc-toggle-wrapper');
-                        if (toggleWrapper && !toggleWrapper.nextElementSibling.classList.contains('show')) {
+                        const dc = toggleWrapper && toggleWrapper.closest('.service-card') ? toggleWrapper.closest('.service-card').querySelector('.desc-content') : null;
+                        if (toggleWrapper && dc && !dc.classList.contains('show')) {
                             toggleWrapper.click();
                         }
                     }, 50);
