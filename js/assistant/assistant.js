@@ -2607,7 +2607,7 @@ window.saveStore = function() {
             else if (isPackage || uName.includes('НАЛАШТУВАННЯ')) cls = 'brand-settings';
             else if (uName.includes('МОНТАЖ') || uName.includes('ПІДКЛЮЧЕННЯ') || uName.includes('ВСТАНОВЛЕННЯ')) cls = 'brand-install';
 
-            if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.tag || (stackHit.kind === 'setup' ? 'Налаштування' : 'Ліцензійне ПЗ'); }
+            if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.kind === 'setup' ? 'Налаштування' : (stackHit.tag || 'Ліцензійне ПЗ'); }
             else if (isPackage && /МОНТАЖ \/ ПІДКЛЮЧЕННЯ|^МОНТАЖ$/.test(uName)) brand = 'Монтаж';
             let discountVal = t && t.discount ? t.discount : "";
 
