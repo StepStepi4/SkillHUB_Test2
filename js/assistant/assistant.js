@@ -316,13 +316,13 @@
     };
     window.groupHeroHTML = function(stackName) {
         const src = window.groupImageSrc(stackName); if (!src) return '';
-        return `<div class="svc-hero"><div class="svc-hero-img"><img src="${src}" alt="" decoding="async" onerror="this.closest('.svc-hero').remove()"></div>`
+        return `<div class="svc-hero"><div class="svc-hero-img grp"><img src="${src}" alt="" decoding="async" onerror="this.closest('.svc-hero').remove()"></div>`
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
     };
     window.serviceThumbHTML = function(name) {
         const stk = window.svcStackOf ? window.svcStackOf(name) : null;
         const src = (stk && window.groupImageSrc(stk.name)) || window.serviceImageSrc(name); if (!src) return '';
-        return `<span class="sc-thumb"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.sc-thumb').remove()"></span>`;
+        return `<span class="sc-thumb${src.indexOf('assets/group/') === 0 ? ' grp' : ''}"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.sc-thumb').remove()"></span>`;
     };
 
     window.openModalBase = function(modalId, name = "", code = "", priceLabel = "", discount = "") {
