@@ -2512,7 +2512,8 @@ window.saveStore = function() {
         return `
             <div style="margin-top: 4px;">
                 <div class="desc-toggle-wrapper" onclick="
-                    const c = this.nextElementSibling;
+                    const cd = this.closest('.service-card');
+                    const c = cd ? cd.querySelector('.desc-content') : this.nextElementSibling;
                     const a = this.querySelector('svg');
                     c.classList.toggle('show');
                     if(c.classList.contains('show')){
@@ -2520,7 +2521,7 @@ window.saveStore = function() {
                     } else {
                         a.style.transform='rotate(0deg)';
                     }
-                    const badge = this.closest('.service-card').querySelector('.sc-discount-badge');
+                    const badge = cd ? cd.querySelector('.sc-discount-badge') : null;
                     if(badge) badge.style.display = c.classList.contains('show') ? 'block' : 'none';
                 ">
                     <span>Детальніше</span>
@@ -2656,6 +2657,12 @@ window.saveStore = function() {
         }
 
         let checkboxHtml = (compareModeActive && !s.isPackage) ? `<div class="checkbox"></div>` : '';
+        let toggleOut = '';
+        if (descHtml) {
+            const tmp = document.createElement('div'); tmp.innerHTML = descHtml;
+            const w = tmp.querySelector('.desc-toggle-wrapper');
+            if (w) { toggleOut = w.outerHTML; w.remove(); descHtml = tmp.innerHTML; }
+        }
 
         return `
         <div class="${cardClass}" ${clickHandler}>
@@ -2666,9 +2673,10 @@ window.saveStore = function() {
                     ${tagsHtml}
                     <div class="sc-title">${focusHtml} <span style="flex:1;">${s.title}</span></div>
                 </div>
-                <div style="display:flex; flex-direction:column; align-items:flex-end; flex-shrink:0;">
+                <div class="sc-side">
                     <div class="sc-price">${s.label}</div>
                     ${discountHtml}
+                    ${toggleOut}
                 </div>
             </div>
             ${availHtml}
@@ -3160,7 +3168,8 @@ window.saveStore = function() {
             processedMatches.sort((a, b) => b.numCost - a.numCost); window.lastModalServices = processedMatches;
             let headerHtml = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Сервіси</span><button id="setupCompareBtn" class="compare-toggle-btn" style="display:${processedMatches.length >= 2 ? 'block' : 'none'}; cursor:pointer;" onclick="window.toggleModalCompareMode()">Порівняти</button></div>`;
             let html = processedMatches.map(m => { m.label = m.priceText; m.descToggleHTML = generateDescToggleHTML(window.findInDb(db.descriptions, m.name), m.code); return generateServiceCardHTML(m, true, false); }).join('');
-            safeUpdateHTML('modalBody', headerHtml + `<div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;">${html}</div>`);
+            let heroH = ''; for (const m of processedMatches) { heroH = window.serviceHeroHTML(m.name); if (heroH) break; }
+            safeUpdateHTML('modalBody', heroH + headerHtml + `<div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;">${html}</div>`);
         } catch(e) { console.error(e); }
     }
 
@@ -3179,7 +3188,21 @@ window.saveStore = function() {
     window.setupGroupMatch = function(cat, mode, key) {
         const g = (SETUP_GROUPS[mode] || []).find(x => x.key === key); if (!g) return false;
         const c = String(cat || '').toLowerCase();
+        if (mode === 'setup' && c.includes('техніки')) return true;   // «Налаштування техніки» — у будь-якому меню налаштувань
         return g.kw.some(k => c.includes(k));
+    };
+    window.setupHeroUpdate = function(list) {
+        const box = document.getElementById('setupHero'); if (!box) return;
+        let html = '';
+        for (const m of (list || [])) { html = window.serviceHeroHTML(m.name); if (html) break; }
+        box.innerHTML = html;
+    };
+    const normType = x => String(x || '').trim().toLowerCase();
+    window.setupCtx = { mode: 'setup', groups: SETUP_GROUPS.setup, stack: null };
+    window.setupTariffMatch = function(t, g) {
+        const c = window.setupCtx;
+        if (g.type) return (t.types || []).some(x => normType(x) === normType(g.type)) && (!c.stack || t.stack === c.stack.name);
+        return window.setupGroupMatch(t.cat, c.mode === 'antivirus' ? 'antivirus' : 'setup', g.key);
     };
     window.pickSetupGroup = function(key) {
         const h = document.getElementById('setupCat'); if (!h) return;
@@ -3191,17 +3214,25 @@ window.saveStore = function() {
     window.renderSetupModal = function(targetName, mode = "setup") {
         try {
             window.currentDevicePrice = parseFloat(elPriceInput.value) || 0;
-            const groups = SETUP_GROUPS[mode] || SETUP_GROUPS.setup;
+            const stk = window.svcStackOf(targetName);
+            let groups = SETUP_GROUPS[mode] || SETUP_GROUPS.setup;
+            // «Тип сервісу» (колонка D) — джерело кнопок, якщо типів кілька
+            if (stk && mode !== 'setup' && (stk.types || []).length >= 2) groups = stk.types.map((tp, i) => ({ key: 'g' + i, label: tp, type: tp }));
+            window.setupCtx = { mode: mode, groups: groups, stack: (stk && groups[0] && groups[0].type) ? stk : null };
             const labelText = mode === "antivirus" ? "Оберіть тип пристрою:" : "Оберіть тип сервісу:";
-            const btns = groups.map(g => `<button type="button" class="setup-seg-btn" data-key="${g.key}" onclick="window.pickSetupGroup('${g.key}')">${g.label}</button>`).join('');
-            safeUpdateHTML('modalBody', `<div class="input-group"><span class="montazh-label" style="font-weight:600; display:block; margin-bottom:8px; font-size:14px; color:var(--text-muted);">${labelText}</span><input type="hidden" id="setupCat" value=""><div id="setupSeg" class="setup-seg setup-seg-${groups.length}">${btns}</div></div><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Сервіси</span><button id="setupCompareBtn" class="compare-toggle-btn" style="display:none; cursor:pointer;" onclick="window.toggleModalCompareMode()">Порівняти</button></div><div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;"></div>`);
+            const btns = groups.map(g => `<button type="button" class="setup-seg-btn" data-key="${g.key}" onclick="window.pickSetupGroup('${g.key}')">${window.escapeHTML(g.label)}</button>`).join('');
+            safeUpdateHTML('modalBody', `<div class="input-group"><span class="montazh-label" style="font-weight:600; display:block; margin-bottom:8px; font-size:14px; color:var(--text-muted);">${labelText}</span><input type="hidden" id="setupCat" value=""><div id="setupSeg" class="setup-seg setup-seg-${Math.min(groups.length, 3)}">${btns}</div></div><div id="setupHero"></div><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Сервіси</span><button id="setupCompareBtn" class="compare-toggle-btn" style="display:none; cursor:pointer;" onclick="window.toggleModalCompareMode()">Порівняти</button></div><div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;"></div>`);
 
             // який пункт відкрити одразу: за типом сервісу/назвою того, на що натиснули
             const targetClean = normalizeServiceName(targetName);
             const tt = db.tariffs.find(t => normalizeServiceName(t.service) === targetClean || (t.serviceRu && normalizeServiceName(t.serviceRu) === targetClean));
-            const probe = [tt && tt.cat, targetName].filter(Boolean).join(' ').toLowerCase();
-            let pick = groups.find(g => g.kw.some(k => probe.includes(k)));
-            if (!pick && mode === 'antivirus') pick = groups[0];
+            let pick = null;
+            if (groups[0] && groups[0].type) pick = groups[0];
+            else if (!(stk && /техніки/i.test(stk.name))) {
+                const probe = [tt && tt.cat, targetName].filter(Boolean).join(' ').toLowerCase();
+                pick = groups.find(g => g.kw.some(k => probe.includes(k)));
+                if (!pick && mode === 'antivirus') pick = groups[0];
+            }
             if (pick) window.pickSetupGroup(pick.key);
         } catch(e) { console.error(e); }
     }
@@ -3215,7 +3246,8 @@ window.saveStore = function() {
             if (catElement) {
                 let cat = catElement.value;
                 if(!cat) { safeUpdateHTML(container, ""); return; }
-                let matches = db.tariffs.filter(t => window.setupGroupMatch(t.cat, document.getElementById('setupSeg') && document.getElementById('setupSeg').classList.contains('setup-seg-2') ? 'antivirus' : 'setup', cat));
+                const grp = (window.setupCtx.groups || []).find(x => x.key === cat);
+                let matches = grp ? db.tariffs.filter(t => window.setupTariffMatch(t, grp)) : [];
                 if(matches.length === 0) { safeUpdateHTML(container, `<div style="text-align:center; padding: 20px; color:var(--text-muted);">Послуг не знайдено</div>`); return; }
 
                 const p = parseFloat(elPriceInput.value) || 0;
@@ -3251,6 +3283,7 @@ window.saveStore = function() {
                 else { modalCompBtn.style.display = 'none'; if (isModalCompareMode) { window.toggleModalCompareMode(); } }
             }
 
+            window.setupHeroUpdate(window.lastModalServices);
             let html = window.lastModalServices.map(m => {
                 m.label = m.priceText;
                 m.descToggleHTML = generateDescToggleHTML(window.findInDb(db.descriptions, m.name), m.code);
@@ -3267,6 +3300,7 @@ window.saveStore = function() {
             document.getElementById('modalTitle').innerText = stk.name; window.openModalBase('descModal');
             if (stk.kind === 'antivirus') window.renderSetupModal(stk.name, 'antivirus');
             else if (stk.kind === 'setup') window.renderSetupModal(stk.name, 'setup');
+            else if ((stk.types || []).length >= 2) window.renderSetupModal(stk.name, 'list');
             else window.renderDirectListModal([stk.name]);
             return;
         }
