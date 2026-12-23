@@ -2689,7 +2689,7 @@ window.saveStore = function() {
                     <div class="sc-title">${focusHtml} <span style="flex:1;">${s.title}</span></div>
                 </div>
                 <div class="sc-side">
-                    <div class="sc-price">${s.label}</div>
+                    <div class="sc-price${s.isPackage ? ' pkg' : ''}">${s.label}</div>
                     ${discountHtml}
                     ${toggleOut}
                 </div>

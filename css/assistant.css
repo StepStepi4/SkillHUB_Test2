@@ -277,7 +277,8 @@
         .brand-ekta { background: var(--clr-ekta-bg); color: var(--clr-ekta-text); }
         .brand-epz { background: var(--clr-epz-bg); color: var(--clr-epz-text); }
         .brand-install { background: var(--clr-install-bg); color: var(--clr-install-text); }
-        .brand-settings { background: var(--input-bg); color: var(--text-muted); }
+        .brand-settings { background: rgba(34,168,90,.16); color: #1a8d4b; }
+        [data-theme="dark"] .brand-settings { color: #4fd18a; }
         .brand-other { background: var(--input-bg); color: var(--text-muted); }
 
         .suggestions { position: absolute; top: calc(100% + 4px); left: 0; width: 100%; background: var(--card-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); display: none; text-align: left;}
@@ -647,7 +648,7 @@ button, .list-item, .nav-item, .list-card, .chip, [onclick] { touch-action: mani
 .svc-chip b { font-weight: 700; color: var(--text-muted); }
 .svc-chip i { width: 8px; height: 8px; border-radius: 50%; }
 .svc-chip i.brand-support { background: var(--clr-support-text); } .svc-chip i.brand-ekta { background: var(--clr-ekta-text); } .svc-chip i.brand-epz { background: var(--clr-epz-text); }
-.svc-chip i.brand-install { background: var(--clr-install-text); } .svc-chip i.brand-settings, .svc-chip i.brand-other { background: var(--text-muted); }
+.svc-chip i.brand-install { background: var(--clr-install-text); } .svc-chip i.brand-other { background: var(--text-muted); } .svc-chip i.brand-settings { background: #22a85a; }
 .svc-chip.on { background: var(--text-main); color: var(--card-bg); border-color: var(--text-main); } .svc-chip.on b { color: inherit; opacity: .7; }
 .copy-ico { display:inline-flex; vertical-align:middle; width:19px; height:19px; margin-left:4px; color:currentColor; } .copy-ico .ei { width:19px; height:19px; }
 
@@ -989,3 +990,10 @@ body { position:relative; }
 /* картинки категорій: без підкладки й тіней, плитка сама має заокруглення */
 .svc-hero-img.grp{background:transparent;border-radius:0;max-width:340px}
 .sc-thumb.grp{background:transparent;border-radius:0}
+
+/* назви й шильдики переносяться, не налазять на ціну */
+.sc-brand{white-space:normal;max-width:100%;line-height:1.25;overflow-wrap:anywhere}
+.sc-title{overflow-wrap:anywhere;word-break:normal}
+.sc-header>div:nth-child(2){min-width:0;flex:1 1 0}
+.sc-price.pkg{font-size:12.5px;padding:6px 9px}
+.sc-brand{width:auto}
