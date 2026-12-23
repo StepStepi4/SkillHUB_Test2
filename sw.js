@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-88c1d4fc17';
+const VERSION = 'v-15da0648e9';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -75,8 +75,18 @@ const SHELL = [
   "./assets/fonts/Inter-Medium.woff",
   "./assets/fonts/Inter-Regular.woff",
   "./assets/fonts/Inter-SemiBold.woff",
-  "./assets/group/.gitkeep",
-  "./assets/group/1",
+  "./assets/group/antyvirusy.webp",
+  "./assets/group/ekta-montazh-vpt.webp",
+  "./assets/group/nalashtuvannia-noutbukiv-pk.webp",
+  "./assets/group/nalashtuvannia-smartfoniv-i-planshetiv.webp",
+  "./assets/group/nalashtuvannia-tekhniky.webp",
+  "./assets/group/nash-servis-montazh-vpt.webp",
+  "./assets/group/ofisni-prohramy.webp",
+  "./assets/group/onlain-kinoteatry.webp",
+  "./assets/group/operatsiini-systemy.webp",
+  "./assets/group/perevirka-na-byti-pikseli.webp",
+  "./assets/group/prohramne-zabezpechennia.webp",
+  "./assets/group/skladannia-transportu.webp",
   "./assets/icons/academy/Target.svg",
   "./assets/icons/academy/achievement.svg",
   "./assets/icons/academy/course.svg",

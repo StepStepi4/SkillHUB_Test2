@@ -23,7 +23,7 @@ for _n in sorted(os.listdir(_gd)):
     if _n.lower().endswith(('.png', '.jpg', '.jpeg')):
         try:
             from PIL import Image
-            _im = Image.open(os.path.join(_gd, _n)); _im.save(os.path.join(_gd, os.path.splitext(_n)[0] + '.webp'), 'WEBP', quality=88, method=6)
+            _im = Image.open(os.path.join(_gd, _n)); _im.thumbnail((1024, 1024)); _im.save(os.path.join(_gd, os.path.splitext(_n)[0] + '.webp'), 'WEBP', quality=88, method=6)
             os.remove(os.path.join(_gd, _n))
         except Exception as _e:
             print('WEBP не створено для', _n, _e)
