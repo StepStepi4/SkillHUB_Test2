@@ -997,3 +997,12 @@ body { position:relative; }
 .sc-header>div:nth-child(2){min-width:0;flex:1 1 0}
 .sc-price.pkg{font-size:12.5px;padding:6px 9px}
 .sc-brand{width:auto}
+
+/* рекомендовані сервіси: єдине вирівнювання (картинка, текст, ціна по центру; текст зліва) */
+.sc-header{align-items:center}
+.sc-header>div:nth-child(2){display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding-right:6px!important}
+.sc-title{align-items:flex-start;text-align:left;line-height:1.3}
+.sc-title .fire-ico{margin-top:1px}
+.sc-brand{margin-bottom:0}
+.sc-side{align-self:center;justify-content:center}
+.service-card{min-height:76px}

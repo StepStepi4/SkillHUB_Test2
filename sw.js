@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-420cceb1d4';
+const VERSION = 'v-509204fb88';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -189,6 +189,7 @@ const SHELL = [
   "./assets/service/ekta_zakhyst_ekrana_android.webp",
   "./assets/service/ekta_zakhyst_ekrana_apple.webp",
   "./assets/service/ekta_zakhyst_vid_poshkodzhen_apple.webp",
+  "./assets/service/eset_busines.webp",
   "./assets/service/eset_mobile.webp",
   "./assets/service/eset_nod32.webp",
   "./assets/service/eset_sec_essent.webp",
@@ -196,6 +197,7 @@ const SHELL = [
   "./assets/service/logo_eset.webp",
   "./assets/service/logo_microsoft.webp",
   "./assets/service/logo_support.webp",
+  "./assets/service/obmin_180_dniv.webp",
   "./assets/service/office_2024.webp",
   "./assets/service/office_365_family.webp",
   "./assets/service/office_365_personal.webp",

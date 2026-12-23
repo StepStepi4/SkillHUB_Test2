@@ -2668,7 +2668,7 @@ window.saveStore = function() {
 
         let tagsHtml = '';
         if (brandHtml) {
-            tagsHtml = `<div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; align-items:center;">${brandHtml}</div>`;
+            tagsHtml = `<div style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap; align-items:center;">${brandHtml}</div>`;
         }
 
         let checkboxHtml = (compareModeActive && !s.isPackage) ? `<div class="checkbox"></div>` : '';
@@ -2682,7 +2682,7 @@ window.saveStore = function() {
         return `
         <div class="${cardClass}" ${clickHandler}>
             ${checkboxHtml}
-            <div class="sc-header" style="align-items: flex-start;">
+            <div class="sc-header">
                 ${window.serviceThumbHTML(s.name)}
                 <div style="display:flex; flex-direction:column; align-items:flex-start; flex:1; min-width:0; padding-right:10px;">
                     ${tagsHtml}
