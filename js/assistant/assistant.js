@@ -2557,12 +2557,21 @@ window.saveStore = function() {
         const focusList = item.focusServices ? String(item.focusServices).split('|').map(s => normalizeServiceName(s)) : [];
         const servicesNames = item.service ? String(item.service).split('|').map(s => s.trim()).filter(s => s) : [];
 
+        // стопка з одним сервісом (напр. «Складання транспорту») — без випадного меню, одразу сам сервіс
+        const soloOf = {};
+        for (let i = 0; i < servicesNames.length; i++) {
+            const stk0 = window.svcStackOf(servicesNames[i]);
+            if (stk0 && stk0.kind === 'list') {
+                const ts = db.tariffs.filter(x => x.stack === stk0.name);
+                if (ts.length === 1) { soloOf[ts[0].service] = stk0; soloOf['\u0000' + ts[0].service] = servicesNames[i]; servicesNames[i] = ts[0].service; }
+            }
+        }
         const dataForSort = servicesNames.map(name => {
             let exactBrand = db.serviceBrands ? window.findInDb(db.serviceBrands, name) : "";
             const brandMatch = name.match(brandRegex); let brand = exactBrand || (brandMatch ? brandMatch[1] : "");
             let title = name.replace(/^\[(.*?)\]\s*/, "").trim(); let nameClean = normalizeServiceName(name); let isFocus = false;
 
-            if(title.includes('🔥')) { isFocus = true; title = title.replace('🔥', '').trim(); } else if (focusList.includes(nameClean)) isFocus = true;
+            if(title.includes('🔥')) { isFocus = true; title = title.replace('🔥', '').trim(); } else if (focusList.includes(nameClean) || (soloOf['\u0000' + name] && focusList.includes(normalizeServiceName(soloOf['\u0000' + name])))) isFocus = true;
 
             const matchingTariffs = db.tariffs.filter(x => { return normalizeServiceName(x.service) === nameClean || (x.serviceRu && normalizeServiceName(x.serviceRu) === nameClean); });
             let t = null; let isPackage = false;
@@ -2609,6 +2618,7 @@ window.saveStore = function() {
 
             if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.kind === 'setup' ? 'Налаштування' : (stackHit.tag || 'Ліцензійне ПЗ'); }
             else if (isPackage && /МОНТАЖ \/ ПІДКЛЮЧЕННЯ|^МОНТАЖ$/.test(uName)) brand = 'Монтаж';
+            if (soloOf[name] && !stackHit) { cls = 'brand-epz'; brand = soloOf[name].tag || ''; }
             let discountVal = t && t.discount ? t.discount : "";
 
             return { name, brand, title, numCost, label, cls, isFocus, code: serviceCode, isPackage, descToggleHTML: '', discount: discountVal };
