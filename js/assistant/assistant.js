@@ -2562,7 +2562,7 @@ window.saveStore = function() {
         for (let i = 0; i < servicesNames.length; i++) {
             const stk0 = window.svcStackOf(servicesNames[i]);
             if (stk0 && stk0.kind === 'list') {
-                const ts = db.tariffs.filter(x => x.stack === stk0.name);
+                const ts = db.tariffs.filter(x => x.stack === stk0.name || (!x.stack && normalizeServiceName(x.cat) === normalizeServiceName(stk0.name)));
                 if (ts.length === 1) { soloOf[ts[0].service] = stk0; soloOf['\u0000' + ts[0].service] = servicesNames[i]; servicesNames[i] = ts[0].service; }
             }
         }
