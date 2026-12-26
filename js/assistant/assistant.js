@@ -2599,6 +2599,11 @@ window.saveStore = function() {
             servicesNames.length = 0; rest.filter(Boolean).forEach(n => servicesNames.push(n));
             if (setN.length < 2) delete window.synthMembers[SYNTH_SET];
         }
+        // «Програмне забезпечення» живе у вкладці «MacBook / iMac» всередині «Операційні системи» — окремо не дублюємо
+        {
+            const hasOS = servicesNames.some(n => { const st = window.svcStackOf(n); return st && /операційн/i.test(st.name); });
+            if (hasOS) { const keep = servicesNames.filter(n => { const st = window.svcStackOf(n); return !(st && /програмне/i.test(st.name)); }); servicesNames.length = 0; keep.forEach(n => servicesNames.push(n)); }
+        }
         window.currentFocusList = focusList;
         // стопка з одним сервісом (напр. «Складання транспорту») — без випадного меню, одразу сам сервіс
         const soloOf = {};
@@ -3282,6 +3287,7 @@ window.saveStore = function() {
     window.setupCtx = { mode: 'setup', groups: SETUP_GROUPS.setup, stack: null };
     window.setupTariffMatch = function(t, g) {
         const c = window.setupCtx;
+        if (g.test) return g.test(t);
         if (g.type) return (t.types || []).some(x => normType(x) === normType(g.type)) && (!c.stack || t.stack === c.stack.name);
         return window.setupGroupMatch(t.cat, c.mode === 'antivirus' ? 'antivirus' : 'setup', g.key);
     };
@@ -3299,7 +3305,13 @@ window.saveStore = function() {
             let groups = SETUP_GROUPS[mode] || SETUP_GROUPS.setup;
             // «Тип сервісу» (колонка D) — джерело кнопок, якщо типів кілька
             if (stk && mode !== 'setup' && (stk.types || []).length >= 2) groups = stk.types.map((tp, i) => ({ key: 'g' + i, label: tp, type: tp }));
-            window.setupCtx = { mode: mode, groups: groups, stackName: stk ? stk.name : '', stack: (stk && groups[0] && groups[0].type) ? stk : null };
+            // «Операційні системи»: вкладки Windows | MacBook / iMac (усе з «Програмне забезпечення»)
+            const swStk = (db.svcStacks || []).find(x => /програмне/i.test(x.name));
+            if (stk && /операційн/i.test(stk.name) && swStk && !(groups[0] && groups[0].type)) {
+                groups = [{ key: 'win', label: 'Windows', test: t => t.stack === stk.name || (!t.stack && normalizeServiceName(t.cat) === normalizeServiceName(stk.name)) },
+                          { key: 'mac', label: 'MacBook / iMac', heroStack: swStk.name, test: t => t.stack === swStk.name || (!t.stack && normalizeServiceName(t.cat) === normalizeServiceName(swStk.name)) }];
+            }
+            window.setupCtx = { mode: mode, groups: groups, baseStack: stk ? stk.name : '', stackName: stk ? stk.name : '', stack: (stk && groups[0] && groups[0].type) ? stk : null };
             const labelText = mode === "antivirus" ? "Оберіть тип пристрою:" : "Оберіть тип сервісу:";
             const btns = groups.map(g => `<button type="button" class="setup-seg-btn" data-key="${g.key}" onclick="window.pickSetupGroup('${g.key}')">${window.escapeHTML(g.label)}</button>`).join('');
             safeUpdateHTML('modalBody', `<div class="input-group"><span class="montazh-label" style="font-weight:600; display:block; margin-bottom:8px; font-size:14px; color:var(--text-muted);">${labelText}</span><input type="hidden" id="setupCat" value=""><div id="setupSeg" class="setup-seg setup-seg-${Math.min(groups.length, 3)}">${btns}</div></div><div id="setupHero"></div><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><span style="font-weight:700; font-size:12px; text-transform:uppercase; color:var(--text-muted);">Сервіси</span><button id="setupCompareBtn" class="compare-toggle-btn" style="display:none; cursor:pointer;" onclick="window.toggleModalCompareMode()">Порівняти</button></div><div id="setupResults" style="margin-bottom:0; display:flex; flex-direction:column; gap:12px;"></div>`);
@@ -3308,7 +3320,7 @@ window.saveStore = function() {
             const targetClean = normalizeServiceName(targetName);
             const tt = db.tariffs.find(t => normalizeServiceName(t.service) === targetClean || (t.serviceRu && normalizeServiceName(t.serviceRu) === targetClean));
             let pick = null;
-            if (groups[0] && groups[0].type) pick = groups[0];
+            if (groups[0] && (groups[0].type || groups[0].test)) pick = groups[0];
             else if (!(stk && !stk.merged && /техніки/i.test(stk.name))) {
                 const mem = stk && stk.merged ? (window.synthMembers[SYNTH_SET] || []).filter(x => !/техніки/i.test(x))[0] : '';
                 const probe = [tt && tt.cat, mem || targetName].filter(Boolean).join(' ').toLowerCase();
@@ -3365,6 +3377,7 @@ window.saveStore = function() {
                 else { modalCompBtn.style.display = 'none'; if (isModalCompareMode) { window.toggleModalCompareMode(); } }
             }
 
+            window.setupCtx.stackName = (grp && grp.heroStack) || window.setupCtx.baseStack || window.setupCtx.stackName;
             window.setupHeroUpdate(window.lastModalServices);
             let html = window.lastModalServices.map(m => {
                 m.label = m.priceText;
@@ -3383,7 +3396,7 @@ window.saveStore = function() {
             if (stk.synthetic) { window.setupCtx = { mode: 'list', groups: [], stackName: stk.name, directStack: '' }; window.renderDirectListModal(window.synthMembers[stk.name] || []); }
             else if (stk.kind === 'antivirus') window.renderSetupModal(stk.name, 'antivirus');
             else if (stk.kind === 'setup') window.renderSetupModal(stk.name, 'setup');
-            else if ((stk.types || []).length >= 2) window.renderSetupModal(stk.name, 'list');
+            else if ((stk.types || []).length >= 2 || (/операційн/i.test(stk.name) && (db.svcStacks || []).some(x => /програмне/i.test(x.name)))) window.renderSetupModal(stk.name, 'list');
             else { window.setupCtx = { mode: 'list', groups: [], stackName: stk.name, directStack: stk.name }; window.renderDirectListModal([stk.name]); }
             return;
         }
