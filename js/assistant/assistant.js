@@ -2718,7 +2718,7 @@ window.saveStore = function() {
             discountHtml = `<div class="sc-discount-badge">До -${cleanDisc}</div>`;
         }
 
-        let brandHtml = s.brand ? `<div class="sc-brand ${s.cls}" style="margin-bottom:0;">${s.brand}</div>` : '';
+        let brandHtml = (s.brand && !s.isPackage) ? `<div class="sc-brand ${s.cls}" style="margin-bottom:0;">${s.brand}</div>` : '';
 
         let tagsHtml = '';
         if (brandHtml) {
@@ -3244,7 +3244,7 @@ window.saveStore = function() {
                 if (uName.includes('SUPPORT') || uName.includes('НАШ СЕРВІС')) cls = 'brand-support';
                 else if (uName.includes('EKTA') || uName.includes('ЕКТА')) cls = 'brand-ekta';
                 else if (uName.includes('EPZ') || uName.includes('ЕПЗ') || uName.includes('ЛІЦЕНЗІЙНЕ ПЗ')) cls = 'brand-epz';
-                return { isFocus: (window.currentFocusList || []).includes(normalizeServiceName(m.service)), name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
+                return { brand: ((String(m.service).match(brandRegex) || [])[1] || ''), isFocus: (window.currentFocusList || []).includes(normalizeServiceName(m.service)), name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
             });
 
             processedMatches.sort((a, b) => b.numCost - a.numCost); window.lastModalServices = processedMatches;
@@ -3352,7 +3352,7 @@ window.saveStore = function() {
                     if (uName.includes('SUPPORT') || uName.includes('НАШ СЕРВІС')) cls = 'brand-support';
                     else if (uName.includes('EKTA') || uName.includes('ЕКТА')) cls = 'brand-ekta';
                     else if (uName.includes('EPZ') || uName.includes('ЕПЗ') || uName.includes('ЛІЦЕНЗІЙНЕ ПЗ')) cls = 'brand-epz';
-                    return { isFocus: (window.currentFocusList || []).includes(normalizeServiceName(m.service)), name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
+                    return { brand: ((String(m.service).match(brandRegex) || [])[1] || ''), isFocus: (window.currentFocusList || []).includes(normalizeServiceName(m.service)), name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
                 });
 
                 processedMatches.sort((a, b) => b.numCost - a.numCost);
