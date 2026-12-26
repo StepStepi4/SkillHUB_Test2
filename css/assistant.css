@@ -1006,3 +1006,7 @@ body { position:relative; }
 .sc-brand{margin-bottom:0}
 .sc-side{align-self:center;justify-content:center}
 .service-card{min-height:76px}
+/* «Сервіси захисту» — червоний шильдик */
+.brand-protect { background: rgba(220,53,69,.14); color: #c62839; }
+[data-theme="dark"] .brand-protect { background: rgba(255,99,112,.18); color: #ff7a85; }
+.svc-chip i.brand-protect { background: #dc3545; }

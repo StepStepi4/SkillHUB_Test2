@@ -2554,7 +2554,7 @@ window.saveStore = function() {
     const SYNTH_EXT = 'Сервіси подовження гарантії', SYNTH_PROT = 'Сервіси захисту';
     window.synthMembers = {};
     window.svcStackOf = function(name) { const n = normalizeServiceName(name);
-        if (n === normalizeServiceName(SYNTH_EXT) || n === normalizeServiceName(SYNTH_PROT)) return { name: n === normalizeServiceName(SYNTH_EXT) ? SYNTH_EXT : SYNTH_PROT, kind: 'list', synthetic: true, tag: 'SUPPORT · ЕКТА', types: [] }; return (db.svcStacks || []).find(x => normalizeServiceName(x.name) === n) || null; };
+        if (n === normalizeServiceName(SYNTH_EXT) || n === normalizeServiceName(SYNTH_PROT)) return { name: n === normalizeServiceName(SYNTH_EXT) ? SYNTH_EXT : SYNTH_PROT, kind: 'list', synthetic: true, tag: (() => { const m = window.synthMembers[n === normalizeServiceName(SYNTH_EXT) ? SYNTH_EXT : SYNTH_PROT] || [], sp = m.some(x => /^\[SUPPORT\]/i.test(x)), ek = m.some(x => /^\[(ЕКТА|EKTA)\]/i.test(x)); return sp && ek ? 'SUPPORT · ЕКТА' : (ek ? 'ЕКТА' : 'SUPPORT'); })(), types: [] }; return (db.svcStacks || []).find(x => normalizeServiceName(x.name) === n) || null; };
 
     function calculateServicesArray(item, p) {
         if(!item) return [];
@@ -2639,7 +2639,7 @@ window.saveStore = function() {
             else if (isPackage || uName.includes('НАЛАШТУВАННЯ')) cls = 'brand-settings';
             else if (uName.includes('МОНТАЖ') || uName.includes('ПІДКЛЮЧЕННЯ') || uName.includes('ВСТАНОВЛЕННЯ')) cls = 'brand-install';
 
-            if (stackHit && stackHit.synthetic) { cls = 'brand-support'; brand = stackHit.tag; isFocus = !!synthFocus[stackHit.name]; }
+            if (stackHit && stackHit.synthetic) { cls = stackHit.name === SYNTH_PROT ? 'brand-protect' : (stackHit.tag === 'ЕКТА' ? 'brand-ekta' : 'brand-support'); brand = stackHit.tag; isFocus = !!synthFocus[stackHit.name]; }
             else if (stackHit) { cls = stackHit.kind === 'setup' ? 'brand-settings' : 'brand-epz'; brand = stackHit.kind === 'setup' ? 'Налаштування' : (stackHit.tag || 'Ліцензійне ПЗ'); }
             else if (isPackage && /МОНТАЖ \/ ПІДКЛЮЧЕННЯ|^МОНТАЖ$/.test(uName)) brand = 'Монтаж';
             if (soloOf[name] && !stackHit) { cls = 'brand-epz'; brand = soloOf[name].tag || ''; }
