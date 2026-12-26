@@ -307,7 +307,8 @@
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
     };
     // картинка категорії (стопки): колонки «Назва категорії» + «Картинка» -> assets/group
-    window.groupImageSrc = function(stackName) {
+    window.groupImageSrc = function(stackName, file) {
+        if (file) return 'assets/group/' + file + '.webp';
         const m = (db && db.groupImages) || {}, k = svcKey(stackName); if (!k) return '';
         const hit = Object.keys(m).find(x => svcKey(x) === k);
         if (!hit) {   // стопки SUPPORT/ЕКТА не мають рядка в таблиці — беремо готові банери
@@ -320,8 +321,8 @@
         const real = Object.keys(files).find(n => svcFileKey(n) === fk) || String(m[hit]);
         return 'assets/group/' + encodeURIComponent(real) + (files[real] || '.webp');
     };
-    window.groupHeroHTML = function(stackName) {
-        const src = window.groupImageSrc(stackName); if (!src) return '';
+    window.groupHeroHTML = function(stackName, file) {
+        const src = window.groupImageSrc(stackName, file); if (!src) return '';
         return `<div class="svc-hero"><div class="svc-hero-img grp"><img src="${src}" alt="" decoding="async" onerror="this.closest('.svc-hero').remove()"></div>`
             + `<div class="svc-cap"><span class="svc-cap-line"></span></div></div>`;
     };
@@ -3281,7 +3282,7 @@ window.saveStore = function() {
     window.setupHeroUpdate = function(list) {
         const box = document.getElementById('setupHero'); if (!box) return;
         const st = window.setupCtx && window.setupCtx.stackName;
-        box.innerHTML = st ? window.groupHeroHTML(st) : '';
+        box.innerHTML = (st || window.setupCtx.heroFile) ? window.groupHeroHTML(st, window.setupCtx.heroFile) : '';
     };
     const normType = x => String(x || '').trim().toLowerCase();
     window.setupCtx = { mode: 'setup', groups: SETUP_GROUPS.setup, stack: null };
@@ -3308,8 +3309,8 @@ window.saveStore = function() {
             // «Операційні системи»: вкладки Windows | MacBook / iMac (усе з «Програмне забезпечення»)
             const swStk = (db.svcStacks || []).find(x => /програмне/i.test(x.name));
             if (stk && /операційн/i.test(stk.name) && swStk && !(groups[0] && groups[0].type)) {
-                groups = [{ key: 'win', label: 'Windows', test: t => t.stack === stk.name || (!t.stack && normalizeServiceName(t.cat) === normalizeServiceName(stk.name)) },
-                          { key: 'mac', label: 'MacBook / iMac', heroStack: swStk.name, test: t => t.stack === swStk.name || (!t.stack && normalizeServiceName(t.cat) === normalizeServiceName(swStk.name)) }];
+                groups = [{ key: 'win', label: 'Windows', heroFile: 'os-windows', test: t => t.stack === stk.name || (!t.stack && normalizeServiceName(t.cat) === normalizeServiceName(stk.name)) },
+                          { key: 'mac', label: 'MacBook / iMac', heroFile: 'os-macos', test: t => t.stack === swStk.name || (!t.stack && normalizeServiceName(t.cat) === normalizeServiceName(swStk.name)) }];
             }
             window.setupCtx = { mode: mode, groups: groups, baseStack: stk ? stk.name : '', stackName: stk ? stk.name : '', stack: (stk && groups[0] && groups[0].type) ? stk : null };
             const labelText = mode === "antivirus" ? "Оберіть тип пристрою:" : "Оберіть тип сервісу:";
@@ -3377,7 +3378,7 @@ window.saveStore = function() {
                 else { modalCompBtn.style.display = 'none'; if (isModalCompareMode) { window.toggleModalCompareMode(); } }
             }
 
-            { const ce = document.getElementById('setupCat'); const g2 = ce ? (window.setupCtx.groups || []).find(x => x.key === ce.value) : null; window.setupCtx.stackName = (g2 && g2.heroStack) || window.setupCtx.baseStack || window.setupCtx.stackName; }
+            { const ce = document.getElementById('setupCat'); const g2 = ce ? (window.setupCtx.groups || []).find(x => x.key === ce.value) : null; window.setupCtx.heroFile = (g2 && g2.heroFile) || ''; }
             window.setupHeroUpdate(window.lastModalServices);
             let html = window.lastModalServices.map(m => {
                 m.label = m.priceText;
