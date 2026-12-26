@@ -309,7 +309,13 @@
     // картинка категорії (стопки): колонки «Назва категорії» + «Картинка» -> assets/group
     window.groupImageSrc = function(stackName) {
         const m = (db && db.groupImages) || {}, k = svcKey(stackName); if (!k) return '';
-        const hit = Object.keys(m).find(x => svcKey(x) === k); if (!hit) return '';
+        const hit = Object.keys(m).find(x => svcKey(x) === k);
+        if (!hit) {   // стопки SUPPORT/ЕКТА не мають рядка в таблиці — беремо готові банери
+            const fb = { 'сервісиподовженнягарантії': 'servisy-podovzhennia-harantii', 'сервісиподовження гарантії': 'servisy-podovzhennia-harantii', 'сервісизахисту': 'servisy-zakhystu' };
+            const kk = String(stackName || '').toLowerCase().replace(/\s+/g, '');
+            const f = fb[kk] || (kk === 'сервісиподовженнягарантії' ? 'servisy-podovzhennia-harantii' : '');
+            return f ? 'assets/group/' + f + '.webp' : '';
+        }
         const files = window.GROUP_IMG_FILES || {}, fk = svcFileKey(m[hit]);
         const real = Object.keys(files).find(n => svcFileKey(n) === fk) || String(m[hit]);
         return 'assets/group/' + encodeURIComponent(real) + (files[real] || '.webp');
