@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-3c1b877349';
+const VERSION = 'v-441d8c5c0a';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -81,6 +81,7 @@ const SHELL = [
   "./assets/group/nalashtuvannia-noutbukiv-pk.webp",
   "./assets/group/nalashtuvannia-smartfoniv-i-planshetiv.webp",
   "./assets/group/nalashtuvannia-tekhniky.webp",
+  "./assets/group/nalashtuvannia-tv.webp",
   "./assets/group/nash-servis-montazh-vpt.webp",
   "./assets/group/ofisni-prohramy.webp",
   "./assets/group/onlain-kinoteatry.webp",
