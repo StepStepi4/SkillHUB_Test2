@@ -3281,9 +3281,9 @@ window.saveStore = function() {
     // Групи кнопок для вікон «Налаштування» та «Антивіруси»: ключ -> підпис і ключові слова в «Типі сервісу»
     const SETUP_GROUPS = {
         setup: [
-            { key: 'pc', label: 'Ноутбуки / ПК', kw: ['пк та ноутбук', 'ноутбук'] },
-            { key: 'phone', label: 'Смартфони / Планшети', kw: ['смартфон', 'ios', 'поклейк'] },
-            { key: 'tv', label: 'Телевізори / Приставки', kw: ['телевізор', 'піксел', ' tv'] }
+            { key: 'pc', label: 'Ноутбуки / ПК', heroFile: 'nalashtuvannia-noutbukiv-pk', kw: ['пк та ноутбук', 'ноутбук'] },
+            { key: 'phone', label: 'Смартфони / Планшети', heroFile: 'nalashtuvannia-smartfoniv-i-planshetiv', kw: ['смартфон', 'ios', 'поклейк'] },
+            { key: 'tv', label: 'Телевізори / Приставки', heroFile: 'nalashtuvannia-tv', kw: ['телевізор', 'піксел', ' tv'] }
         ],
         antivirus: [
             { key: 'pc', label: 'Ноутбуки / ПК', kw: ['для пк'] },
