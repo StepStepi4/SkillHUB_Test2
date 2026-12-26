@@ -1012,5 +1012,5 @@ body { position:relative; }
 .svc-chip i.brand-protect { background: #dc3545; }
 
 .sc-plat{display:flex;gap:7px;align-items:center;margin-top:5px;color:var(--text-muted)}
-.sc-plat span{display:inline-flex;width:15px;height:15px}
+.sc-plat span{display:inline-flex;width:17px;height:17px;flex:0 0 17px}
 .sc-plat svg{width:100%;height:100%}
