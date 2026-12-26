@@ -311,7 +311,7 @@
         const m = (db && db.groupImages) || {}, k = svcKey(stackName); if (!k) return '';
         const hit = Object.keys(m).find(x => svcKey(x) === k);
         if (!hit) {   // стопки SUPPORT/ЕКТА не мають рядка в таблиці — беремо готові банери
-            const fb = { 'сервісиподовженнягарантії': 'servisy-podovzhennia-harantii', 'сервісиподовження гарантії': 'servisy-podovzhennia-harantii', 'сервісизахисту': 'servisy-zakhystu' };
+            const fb = { 'сервісиподовженнягарантії': 'servisy-podovzhennia-harantii', 'сервісиподовження гарантії': 'servisy-podovzhennia-harantii', 'сервісизахистутехніки': 'servisy-zakhystu', 'налаштування': 'nalashtuvannia-tekhniky' };
             const kk = String(stackName || '').toLowerCase().replace(/\s+/g, '');
             const f = fb[kk] || (kk === 'сервісиподовженнягарантії' ? 'servisy-podovzhennia-harantii' : '');
             return f ? 'assets/group/' + f + '.webp' : '';
@@ -2557,9 +2557,10 @@ window.saveStore = function() {
     }
 
     // «віртуальні» стопки окремих послуг SUPPORT / ЕКТА
-    const SYNTH_EXT = 'Сервіси подовження гарантії', SYNTH_PROT = 'Сервіси захисту';
+    const SYNTH_EXT = 'Сервіси подовження гарантії', SYNTH_PROT = 'Сервіси захисту техніки', SYNTH_SET = 'Налаштування';
     window.synthMembers = {};
     window.svcStackOf = function(name) { const n = normalizeServiceName(name);
+        if (n === normalizeServiceName(SYNTH_SET) && (window.synthMembers[SYNTH_SET] || []).length) return { name: SYNTH_SET, kind: 'setup', merged: true, tag: 'Налаштування', types: [] };
         if (n === normalizeServiceName(SYNTH_EXT) || n === normalizeServiceName(SYNTH_PROT)) return { name: n === normalizeServiceName(SYNTH_EXT) ? SYNTH_EXT : SYNTH_PROT, kind: 'list', synthetic: true, tag: (() => { const m = window.synthMembers[n === normalizeServiceName(SYNTH_EXT) ? SYNTH_EXT : SYNTH_PROT] || [], sp = m.some(x => /^\[SUPPORT\]/i.test(x)), ek = m.some(x => /^\[(ЕКТА|EKTA)\]/i.test(x)); return sp && ek ? 'SUPPORT · ЕКТА' : (ek ? 'ЕКТА' : 'SUPPORT'); })(), types: [] }; return (db.svcStacks || []).find(x => normalizeServiceName(x.name) === n) || null; };
 
     function calculateServicesArray(item, p) {
@@ -2586,6 +2587,19 @@ window.saveStore = function() {
             if (protAt >= 0) put(protAt, prot, SYNTH_PROT);
             servicesNames.length = 0; out.filter(Boolean).forEach(n => servicesNames.push(n));
         }
+        // усі «Налаштування …» — одна стопка «Налаштування» (усередині вибір: ноутбук / смартфон / ТВ)
+        {
+            const setN = [], rest = []; let at = -1;
+            servicesNames.forEach(n => {
+                const st = window.svcStackOf(n);
+                if (st && st.kind === 'setup' && !st.merged) { if (at < 0) { at = rest.length; rest.push(null); } setN.push(st.name); } else rest.push(n);
+            });
+            if (setN.length >= 2) { rest[at] = SYNTH_SET; window.synthMembers[SYNTH_SET] = setN; }
+            else if (setN.length === 1) rest[at] = setN[0];
+            servicesNames.length = 0; rest.filter(Boolean).forEach(n => servicesNames.push(n));
+            if (setN.length < 2) delete window.synthMembers[SYNTH_SET];
+        }
+        window.currentFocusList = focusList;
         // стопка з одним сервісом (напр. «Складання транспорту») — без випадного меню, одразу сам сервіс
         const soloOf = {};
         for (let i = 0; i < servicesNames.length; i++) {
@@ -2658,7 +2672,7 @@ window.saveStore = function() {
         const stackRank = s => {
             if (!s.isPackage) return 0;
             const u = String(s.name).toLowerCase();
-            const R = [[/подовження гарантії/, 5], [/сервіси захисту/, 6], [/смартфон|планшет/, 10], [/ноутбук|(^|\s)пк/, 11], [/(^|\s)tv(\s|$)|телевіз|піксел/, 12], [/техніки|годин/, 13], [/монтаж|підключення/, 20],
+            const R = [[/подовження гарантії/, 5], [/сервіси захисту/, 6], [/^налаштування$/, 10], [/смартфон|планшет/, 10], [/ноутбук|(^|\s)пк/, 11], [/(^|\s)tv(\s|$)|телевіз|піксел/, 12], [/техніки|годин/, 13], [/монтаж|підключення/, 20],
                 [/операц|windows/, 30], [/офісн|office/, 31], [/програмне|parallel/, 32], [/антивір|eset/, 33], [/театр|sweet/, 40], [/складання/, 50]];
             const f = R.find(x => x[0].test(u)); return f ? f[1] : 60;
         };
@@ -2696,7 +2710,7 @@ window.saveStore = function() {
 
         let descHtml = s.descToggleHTML || '';
         let availHtml = s.availabilityHTML ? `<div style="margin-top:8px;">${s.availabilityHTML}</div>` : '';
-        let focusHtml = (s.isFocus && !isSelected) ? FIRE_HTML : '';
+        let focusHtml = (s.isFocus && !isSelected && !s.isPackage) ? FIRE_HTML : '';
 
         let discountHtml = '';
         if (s.discount && s.discount !== "0%" && s.discount !== "0" && s.discount !== "" && s.discount !== "-") {
@@ -3230,7 +3244,7 @@ window.saveStore = function() {
                 if (uName.includes('SUPPORT') || uName.includes('НАШ СЕРВІС')) cls = 'brand-support';
                 else if (uName.includes('EKTA') || uName.includes('ЕКТА')) cls = 'brand-ekta';
                 else if (uName.includes('EPZ') || uName.includes('ЕПЗ') || uName.includes('ЛІЦЕНЗІЙНЕ ПЗ')) cls = 'brand-epz';
-                return { name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
+                return { isFocus: (window.currentFocusList || []).includes(normalizeServiceName(m.service)), name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
             });
 
             processedMatches.sort((a, b) => b.numCost - a.numCost); window.lastModalServices = processedMatches;
@@ -3295,8 +3309,9 @@ window.saveStore = function() {
             const tt = db.tariffs.find(t => normalizeServiceName(t.service) === targetClean || (t.serviceRu && normalizeServiceName(t.serviceRu) === targetClean));
             let pick = null;
             if (groups[0] && groups[0].type) pick = groups[0];
-            else if (!(stk && /техніки/i.test(stk.name))) {
-                const probe = [tt && tt.cat, targetName].filter(Boolean).join(' ').toLowerCase();
+            else if (!(stk && !stk.merged && /техніки/i.test(stk.name))) {
+                const mem = stk && stk.merged ? (window.synthMembers[SYNTH_SET] || []).filter(x => !/техніки/i.test(x))[0] : '';
+                const probe = [tt && tt.cat, mem || targetName].filter(Boolean).join(' ').toLowerCase();
                 pick = groups.find(g => g.kw.some(k => probe.includes(k)));
                 if (!pick && mode === 'antivirus') pick = groups[0];
             }
@@ -3337,7 +3352,7 @@ window.saveStore = function() {
                     if (uName.includes('SUPPORT') || uName.includes('НАШ СЕРВІС')) cls = 'brand-support';
                     else if (uName.includes('EKTA') || uName.includes('ЕКТА')) cls = 'brand-ekta';
                     else if (uName.includes('EPZ') || uName.includes('ЕПЗ') || uName.includes('ЛІЦЕНЗІЙНЕ ПЗ')) cls = 'brand-epz';
-                    return { name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
+                    return { isFocus: (window.currentFocusList || []).includes(normalizeServiceName(m.service)), name: m.service, title: String(m.service).replace(/^\[.*?\]\s*/, ''), numCost, priceText, cls: cls, code: m.code, isPackage: false, discount: discountVal };
                 });
 
                 processedMatches.sort((a, b) => b.numCost - a.numCost);
