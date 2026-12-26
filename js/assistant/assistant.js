@@ -311,7 +311,7 @@
         const m = (db && db.groupImages) || {}, k = svcKey(stackName); if (!k) return '';
         const hit = Object.keys(m).find(x => svcKey(x) === k);
         if (!hit) {   // стопки SUPPORT/ЕКТА не мають рядка в таблиці — беремо готові банери
-            const fb = { 'сервісиподовженнягарантії': 'servisy-podovzhennia-harantii', 'сервісиподовження гарантії': 'servisy-podovzhennia-harantii', 'сервісизахистутехніки': 'servisy-zakhystu', 'налаштування': 'nalashtuvannia-tekhniky' };
+            const fb = { 'сервісиподовженнягарантії': 'servisy-podovzhennia-harantii', 'сервісиподовження гарантії': 'servisy-podovzhennia-harantii', 'сервісизахистутехніки': 'servisy-zakhystu', 'налаштування': 'nalashtuvannia-tekhniky', 'монтаж/підключення': 'montazh-pidkliuchennia' };
             const kk = String(stackName || '').toLowerCase().replace(/\s+/g, '');
             const f = fb[kk] || (kk === 'сервісиподовженнягарантії' ? 'servisy-podovzhennia-harantii' : '');
             return f ? 'assets/group/' + f + '.webp' : '';
@@ -327,7 +327,7 @@
     };
     window.serviceThumbHTML = function(name) {
         const stk = window.svcStackOf ? window.svcStackOf(name) : null;
-        const src = (stk && window.groupImageSrc(stk.name)) || window.serviceImageSrc(name); if (!src) return '';
+        const src = (stk && window.groupImageSrc(stk.name)) || (/^монтаж\s*\/\s*підключення$/i.test(String(name).trim()) && window.groupImageSrc('Монтаж / Підключення')) || window.serviceImageSrc(name); if (!src) return '';
         return `<span class="sc-thumb${src.indexOf('assets/group/') === 0 ? ' grp' : ''}"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.sc-thumb').remove()"></span>`;
     };
 
