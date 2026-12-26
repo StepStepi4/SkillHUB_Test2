@@ -3377,7 +3377,7 @@ window.saveStore = function() {
                 else { modalCompBtn.style.display = 'none'; if (isModalCompareMode) { window.toggleModalCompareMode(); } }
             }
 
-            window.setupCtx.stackName = (grp && grp.heroStack) || window.setupCtx.baseStack || window.setupCtx.stackName;
+            { const ce = document.getElementById('setupCat'); const g2 = ce ? (window.setupCtx.groups || []).find(x => x.key === ce.value) : null; window.setupCtx.stackName = (g2 && g2.heroStack) || window.setupCtx.baseStack || window.setupCtx.stackName; }
             window.setupHeroUpdate(window.lastModalServices);
             let html = window.lastModalServices.map(m => {
                 m.label = m.priceText;
