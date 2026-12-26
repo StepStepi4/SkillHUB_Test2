@@ -3193,6 +3193,17 @@ window.saveStore = function() {
             if(matches.length === 0) { safeUpdateHTML('modalBody', `<div style="text-align:center; padding: 20px; color:var(--text-muted);">Послуг не знайдено</div>`); return; }
 
             const p = parseFloat(elPriceInput.value) || 0;
+            // послуга з кількома цінами (за вартістю товару): один пункт; з сумою — розрахунок під неї, без суми — без вартості
+            const multiNames = {}; matches.forEach(m => { const k = normalizeServiceName(m.service); (multiNames[k] = multiNames[k] || []).push(m); });
+            const noPriceFor = {}; const picked = [];
+            Object.keys(multiNames).forEach(k => {
+                const g = multiNames[k];
+                if (g.length === 1) { picked.push(g[0]); return; }
+                let t = p > 0 ? g.find(x => p >= x.minPrice && p <= x.maxPrice) : null;
+                if (!t) t = g[0];
+                picked.push(t); if (p <= 0) noPriceFor[k] = true;
+            });
+            matches = picked;
             let processedMatches = matches.map(m => {
                 let numCost = 0; let priceText = "Дізнатись вартість";
                 if (m.cost) {
@@ -3206,6 +3217,7 @@ window.saveStore = function() {
                     }
                 }
 
+                if (noPriceFor[normalizeServiceName(m.service)]) { numCost = 0; priceText = "Дізнатись"; }
                 let discountVal = m.discount ? m.discount : "";
 
                 let cls = 'brand-settings'; let uName = String(m.service).toUpperCase();
