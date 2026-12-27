@@ -572,7 +572,7 @@
         if (activeView === 'loginView') {
             goBackToIndex();
         } else if (activeView === 'cabinetView') {
-            if (windowViewingEmployee) switchToMyCabinet();
+            if (windowViewingEmployee) backToTeamList();
             else goBackToIndex();
         } else if (activeView === 'productView') {
             switchView('cabinetView');
@@ -1120,7 +1120,25 @@
         });
     }
 
+    let _teamScroll = [0, 0], _skipEmpPop = false;
+    // знімаємо службовий запис історії, доданий при вході в картку співробітника
+    function popEmpState() { try { if (history.state && history.state.emp) { _skipEmpPop = true; history.back(); } } catch (e) {} }
+    // з картки співробітника — назад у список команди (з тими ж фільтрами, пошуком і прокруткою)
+    function backToTeamList() {
+        switchToMyCabinet();
+        _keepTeamFilters = true;
+        openStatsModal();
+        requestAnimationFrame(() => {
+            const l = document.getElementById('statsModalUsersList'), m = document.getElementById('statsModal');
+            if (l) l.scrollTop = _teamScroll[0]; if (m) m.scrollTop = _teamScroll[1];
+        });
+    }
+    window.addEventListener('popstate', () => {
+        if (_skipEmpPop) { _skipEmpPop = false; return; }
+        if (windowViewingEmployee && location.hash === '#academy' && !(history.state && history.state.emp)) backToTeamList();
+    });
     function switchToMyCabinet() {
+        popEmpState();
         windowViewingEmployee = null; _keepTeamFilters = false;
         closeStatsModal(); closeAssignModal(); closeMeetModal();
 
@@ -1424,7 +1442,9 @@
         if (!emp) return;
         
         windowViewingEmployee = emp; _keepTeamFilters = true;
+        { const l = document.getElementById('statsModalUsersList'), m = document.getElementById('statsModal'); _teamScroll = [l ? l.scrollTop : 0, m ? m.scrollTop : 0]; }
         closeStatsModal(); closeMeetModal();
+        try { if (!(history.state && history.state.emp)) history.pushState({ academy: 1, emp: 1 }, '', location.href); } catch (e) {}
         
         document.getElementById('btnMyEducation').classList.remove('active');
         document.getElementById('btnTeamStats').classList.add('active');
