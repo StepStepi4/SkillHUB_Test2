@@ -3225,9 +3225,15 @@ window.saveStore = function() {
         } catch(e) { console.error(e); }
     }
 
+    // сума товару для вікон-стопок: у резервах — ціна вибраного резерву, інакше — поле пошуку
+    window.modalDevicePrice = function() {
+        const rm = document.getElementById('rezervItemModal');
+        if (rm && rm.classList.contains('show') && window.currentRezervPrice > 0) return window.currentRezervPrice;
+        return parseFloat(elPriceInput.value) || 0;
+    };
     window.renderDirectListModal = function(targetCategories) {
         try {
-            window.currentDevicePrice = parseFloat(elPriceInput.value) || 0;
+            window.currentDevicePrice = window.modalDevicePrice();
             if (!Array.isArray(targetCategories)) targetCategories = [targetCategories];
             let matches = db.tariffs.filter(t => {
                 let c = t.cat ? normalizeServiceName(t.cat) : ""; let sName = t.service ? normalizeServiceName(t.service) : "";
@@ -3235,7 +3241,7 @@ window.saveStore = function() {
             });
             if(matches.length === 0) { safeUpdateHTML('modalBody', `<div style="text-align:center; padding: 20px; color:var(--text-muted);">Послуг не знайдено</div>`); return; }
 
-            const p = parseFloat(elPriceInput.value) || 0;
+            const p = window.modalDevicePrice();
             // послуга з кількома цінами (за вартістю товару): один пункт; з сумою — розрахунок під неї, без суми — без вартості
             const multiNames = {}; matches.forEach(m => { const k = normalizeServiceName(m.service); (multiNames[k] = multiNames[k] || []).push(m); });
             const noPriceFor = {}; const picked = [];
@@ -3318,7 +3324,7 @@ window.saveStore = function() {
 
     window.renderSetupModal = function(targetName, mode = "setup") {
         try {
-            window.currentDevicePrice = parseFloat(elPriceInput.value) || 0;
+            window.currentDevicePrice = window.modalDevicePrice();
             const stk = window.svcStackOf(targetName);
             let groups = SETUP_GROUPS[mode] || SETUP_GROUPS.setup;
             // «Тип сервісу» (колонка D) — джерело кнопок, якщо типів кілька
@@ -3362,7 +3368,7 @@ window.saveStore = function() {
                 let matches = grp ? db.tariffs.filter(t => window.setupTariffMatch(t, grp)) : [];
                 if(matches.length === 0) { safeUpdateHTML(container, `<div style="text-align:center; padding: 20px; color:var(--text-muted);">Послуг не знайдено</div>`); return; }
 
-                const p = parseFloat(elPriceInput.value) || 0;
+                const p = window.modalDevicePrice();
                 let processedMatches = matches.map(m => {
                     let numCost = 0; let priceText = "Дізнатись вартість";
                     if (m.cost) {
