@@ -162,44 +162,68 @@
     }
 
     const FILTER_CHECKS = ['f_assigned','f_goals','f_meet','f_deadline','f_done','f_goalsdone','f_goalslag','f_noassign'];
+    const FILTER_SELECTS = ['f_manager','f_oral','f_store'];
+    const tfKey = () => 'skillhub_team_filters_' + lowLogin(currentUser);
+    let _tfUser = null;
+    // Фільтри команди запам'ятовуються на пристрої окремо для кожного користувача
+    function saveFilters() {
+        if (windowUserRole !== 'owner' && windowUserRole !== 'manager') return;
+        try {
+            const o = { c: {}, v: {} };
+            FILTER_CHECKS.forEach(id => { const el = document.getElementById(id); if (el && el.checked) o.c[id] = 1; });
+            FILTER_SELECTS.concat(['f_sort']).forEach(id => { const el = document.getElementById(id); if (el && el.value) o.v[id] = el.value; });
+            localStorage.setItem(tfKey(), JSON.stringify(o));
+        } catch (e) {}
+    }
+    function loadFilters() {
+        try { return JSON.parse(localStorage.getItem(tfKey()) || 'null'); } catch (e) { return null; }
+    }
+    function setSelectValue(id, v) {
+        const el = document.getElementById(id); if (!el) return;
+        el.value = v || '';
+        if (el.value !== (v || '')) el.value = '';
+    }
     function resetFilters(silent) {
         FILTER_CHECKS.forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
-        ['f_manager','f_oral','f_store'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        FILTER_SELECTS.concat(['f_sort']).forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         if (!silent) applyFilters();
     }
     window.resetFilters = resetFilters;
+    function clearOneFilter(id) {
+        const el = document.getElementById(id); if (!el) return;
+        if (el.type === 'checkbox') el.checked = false; else el.value = '';
+        applyFilters();
+    }
+    window.clearOneFilter = clearOneFilter;
+    // Списки «Локація» і «Керівник» залежать одне від одного: показуємо лише наявні поєднання
     function populateStoreFilter() {
         const sel = document.getElementById('f_store'); if (!sel) return;
         const cur = sel.value, st = new Set();
-        getAccessibleEmployeesList().forEach(u => { if (u.store && u.store !== '-') st.add(String(u.store).trim()); });
+        const fm = (document.getElementById('f_manager') || {}).value || '';
+        getAccessibleEmployeesList().forEach(u => { if (fm && formatManagerName(u.manager) !== fm) return; if (u.store && u.store !== '-') st.add(String(u.store).trim()); });
         sel.innerHTML = '<option value="">Усі локації</option>' + Array.from(st).sort((a, b) => a.localeCompare(b, 'uk')).map(m => `<option value="${escapeHTMLAttr(m)}">${escapeHTMLAttr(m)}</option>`).join('');
         sel.value = st.has(cur) ? cur : '';
     }
-    function applyFilters() {
-        let q = document.getElementById('empSearchInput').value.toLowerCase();
-        renderStatsModalEmployees(q);
-    }
-
     function populateManagerFilter() {
-        let employees = getAccessibleEmployeesList();
-        let managers = new Set();
-        employees.forEach(u => {
-            let m = formatManagerName(u.manager);
+        const select = document.getElementById('f_manager'); if (!select) return;
+        const managers = new Set();
+        const fs = (document.getElementById('f_store') || {}).value || '';
+        getAccessibleEmployeesList().forEach(u => {
+            if (fs && String(u.store || '').trim() !== fs) return;
+            const m = formatManagerName(u.manager);
             if (m && m !== "-") managers.add(m);
         });
-        
-        let select = document.getElementById('f_manager');
-        if (!select) return;
-        
-        let currentVal = select.value;
-        select.innerHTML = `<option value="">Всі керівники</option>` + 
-            Array.from(managers).sort().map(m => `<option value="${escapeHTMLAttr(m)}">${escapeHTMLAttr(m)}</option>`).join('');
-        
-        if (managers.has(currentVal)) {
-            select.value = currentVal;
-        } else {
-            select.value = "";
-        }
+        const currentVal = select.value;
+        select.innerHTML = `<option value="">Всі керівники</option>` +
+            Array.from(managers).sort((a, b) => a.localeCompare(b, 'uk')).map(m => `<option value="${escapeHTMLAttr(m)}">${escapeHTMLAttr(m)}</option>`).join('');
+        select.value = managers.has(currentVal) ? currentVal : '';
+    }
+    function applyFilters() {
+        populateManagerFilter(); populateStoreFilter();
+        populateManagerFilter();
+        saveFilters();
+        let q = document.getElementById('empSearchInput').value.toLowerCase();
+        renderStatsModalEmployees(q);
     }
 
     // Відзнаки з таблиці + локальні відзнаки за бліц (21 - тиждень, 22 - 100%), якщо вони є в каталозі відзнак
@@ -1186,18 +1210,21 @@
             document.getElementById('empSearchInput').value = '';
             document.getElementById('empSearchClearBtn').style.display = 'none';
             document.getElementById('empSearchSuggestions').classList.remove('open');
-
-            // Скидання фільтрів при відкритті (але не при поверненні зі сторінки співробітника)
-            document.getElementById('f_assigned').checked = false;
-            document.getElementById('f_deadline').checked = false;
-            ['f_goals','f_done','f_goalsdone'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
-            document.getElementById('f_meet').checked = false;
-            resetFilters(true);
-            document.getElementById('filterActiveDot').style.display = 'none';
         }
         _keepTeamFilters = false;
 
+        // фільтри: при першому відкритті користувача — відновлюємо збережені, далі зберігаємо поточні
         populateManagerFilter(); populateStoreFilter();
+        if (_tfUser !== lowLogin(currentUser)) {
+            _tfUser = lowLogin(currentUser);
+            resetFilters(true);
+            const sv = (windowUserRole === 'owner' || windowUserRole === 'manager') ? loadFilters() : null;
+            if (sv) {
+                Object.keys(sv.c || {}).forEach(id => { const el = document.getElementById(id); if (el) el.checked = true; });
+                setSelectValue('f_manager', (sv.v || {}).f_manager); populateStoreFilter(); setSelectValue('f_store', (sv.v || {}).f_store); populateManagerFilter();
+                setSelectValue('f_oral', (sv.v || {}).f_oral); setSelectValue('f_sort', (sv.v || {}).f_sort);
+            }
+        }
         const fp = document.getElementById('filterPanel');       // продавцю лишаємо лише вибір магазину
         if (fp) { const isS = windowUserRole === 'seller';
             fp.querySelectorAll('.fp-grid').forEach(g => g.style.display = isS ? 'none' : '');
@@ -1264,63 +1291,89 @@
         renderStatsModalEmployees(qLow);
     }
 
-    function filterEmployeesLogic(employees) {
-        const chk = id => { const el = document.getElementById(id); return el ? el.checked : false; };
-        const f_assigned = chk('f_assigned'), f_goals = chk('f_goals'), f_meet = chk('f_meet');
-        const f_deadline = chk('f_deadline'), f_done = chk('f_done'), f_goalsdone = chk('f_goalsdone'), f_lag = chk('f_goalslag'), f_none = chk('f_noassign');
+    const CRIT = {
+        f_assigned: u => !!(u.assigned && u.assigned.length),
+        f_goals: u => hasGoals(u),
+        f_meet: u => {
+            const hasL = u.meetLink && String(u.meetLink).trim() !== "" && String(u.meetLink).trim() !== "-";
+            const hasD = u.meetDate && String(u.meetDate).trim() !== "" && String(u.meetDate).trim() !== "-";
+            return !!(hasL || hasD);
+        },
+        // Закритий дедлайн: дедлайн був призначений і вже вичерпався
+        f_deadline: u => { const ms = computeRemainingDeadlineMs(u); return ms !== null && ms <= 0; },
+        f_done: u => { const m = computeUserMetrics(u); return m.totalAssigned > 0 && m.completed >= m.totalAssigned; },
+        f_goalsdone: u => goalsAllDone(u),
+        f_goalslag: u => {
+            const g = u.goals || {}, ks = Object.keys(g).filter(k => k !== 'deadline' && g[k] && g[k].goal);
+            if (!ks.length || goalsAllDone(u)) return false;
+            return ks.reduce((a, k) => a + Math.min(100, g[k].done || 0), 0) / ks.length < 50;
+        },
+        f_noassign: u => !((u.assigned && u.assigned.length) || hasGoals(u))
+    };
+    function filterBySelects(employees) {
         const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-        const f_oral = val('f_oral'), f_store = val('f_store');
-        const f_manager = document.getElementById('f_manager') ? document.getElementById('f_manager').value : "";
-
+        const f_oral = val('f_oral'), f_store = val('f_store'), f_manager = val('f_manager');
         return employees.filter(u => {
-            if (f_assigned && (!u.assigned || u.assigned.length === 0)) return false;
-            if (f_goals && !hasGoals(u)) return false;
-
-            if (f_meet) {
-                let hasL = u.meetLink && String(u.meetLink).trim() !== "" && String(u.meetLink).trim() !== "-";
-                let hasD = u.meetDate && String(u.meetDate).trim() !== "" && String(u.meetDate).trim() !== "-";
-                if (!hasL && !hasD) return false;
-            }
-
-            // Закритий дедлайн: дедлайн був призначений і вже вичерпався
-            if (f_deadline) {
-                const ms = computeRemainingDeadlineMs(u);
-                if (ms === null || ms > 0) return false;
-            }
-
-            if (f_done) {
-                const m = computeUserMetrics(u);
-                if (!(m.totalAssigned > 0 && m.completed >= m.totalAssigned)) return false;
-            }
-            if (f_goalsdone && !goalsAllDone(u)) return false;
-            if (f_lag) {
-                const g = u.goals || {}, ks = Object.keys(g).filter(k => k !== 'deadline' && g[k] && g[k].goal);
-                if (!ks.length || goalsAllDone(u)) return false;
-                if (ks.reduce((a, k) => a + Math.min(100, g[k].done || 0), 0) / ks.length >= 50) return false;
-            }
-            if (f_none && ((u.assigned && u.assigned.length) || hasGoals(u))) return false;
             if (f_oral) { const o = String(u.oralExam || '').trim(); if (f_oral === '__none' ? o !== '' : o !== f_oral) return false; }
             if (f_store && String(u.store || '').trim() !== f_store) return false;
-
-            if (f_manager && f_manager !== "") {
-                if (formatManagerName(u.manager) !== f_manager) return false;
-            }
+            if (f_manager && formatManagerName(u.manager) !== f_manager) return false;
             return true;
         });
     }
+    function filterEmployeesLogic(employees) {
+        const on = FILTER_CHECKS.filter(id => { const el = document.getElementById(id); return el && el.checked; });
+        return filterBySelects(employees).filter(u => on.every(id => CRIT[id](u)));
+    }
+    function sortEmployees(list) {
+        const mode = (document.getElementById('f_sort') || {}).value || '';
+        if (!mode) return list;
+        const nm = (a, b) => String(a.name).localeCompare(String(b.name), 'uk');
+        const arr = list.map(u => ({ u, m: computeUserMetrics(u) }));
+        if (mode === 'name') arr.sort((a, b) => nm(a.u, b.u));
+        else if (mode === 'least') arr.sort((a, b) => {
+            const ra = a.m.totalAssigned > 0 ? a.m.completed / a.m.totalAssigned : 2, rb = b.m.totalAssigned > 0 ? b.m.completed / b.m.totalAssigned : 2;
+            return ra - rb || nm(a.u, b.u);
+        });
+        else if (mode === 'score') arr.sort((a, b) => {
+            const sa = parseFloat(String(a.m.avgScoreFormatted).replace(',', '.')) || 0, sb = parseFloat(String(b.m.avgScoreFormatted).replace(',', '.')) || 0;
+            const za = a.m.attempts > 0 ? 0 : 1, zb = b.m.attempts > 0 ? 0 : 1;
+            return za - zb || sa - sb || nm(a.u, b.u);
+        });
+        return arr.map(x => x.u);
+    }
+    // лічильники біля критеріїв і «чіпси» активних фільтрів
+    function updateFilterUI(base) {
+        const faceted = filterBySelects(base);
+        FILTER_CHECKS.forEach(id => {
+            const el = document.getElementById(id); if (!el) return;
+            const lab = el.closest('label'), sp = lab && lab.querySelector('span'); if (!sp) return;
+            if (!sp.dataset.lbl) sp.dataset.lbl = sp.textContent.trim();
+            const n = faceted.filter(CRIT[id]).length;
+            sp.innerHTML = `${escapeHTMLAttr(sp.dataset.lbl)} <b class="fp-cnt">${n}</b>`;
+            lab.classList.toggle('fp-zero', n === 0 && !el.checked);
+        });
+        const chips = [];
+        FILTER_CHECKS.forEach(id => { const el = document.getElementById(id); if (el && el.checked) { const sp = el.closest('label').querySelector('span'); chips.push([id, sp.dataset.lbl || sp.textContent.trim()]); } });
+        [['f_store', 'Локація'], ['f_manager', 'Керівник'], ['f_oral', 'Усний залік']].forEach(([id, t]) => { const el = document.getElementById(id); if (el && el.value) chips.push([id, `${t}: ${el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : el.value}`]); });
+        const box = document.getElementById('fChips');
+        if (box) {
+            box.innerHTML = chips.length ? chips.map(([id, t]) => `<button type="button" class="f-chip" onclick="clearOneFilter('${id}')">${escapeHTMLAttr(t)} <i>✕</i></button>`).join('') + (chips.length > 1 ? `<button type="button" class="f-chip f-chip-all" onclick="resetFilters()">Скинути все</button>` : '') : '';
+            box.style.display = chips.length ? 'flex' : 'none';
+        }
+        return chips.length > 0;
+    }
 
     function renderStatsModalEmployees(filterQueryLow) {
-        let employees = getAccessibleEmployeesList();
-        
-        employees = filterEmployeesLogic(employees);
+        const accessible = getAccessibleEmployeesList();
+        let employees = filterEmployeesLogic(accessible);
 
         if (filterQueryLow) {
             employees = window.SearchUtil.filter(employees, filterQueryLow, u => u.name);
         }
+        employees = sortEmployees(employees);
 
         // Встановлення індикатора фільтру
-        let hasActiveFilters = FILTER_CHECKS.some(id => { const el = document.getElementById(id); return el && el.checked; })
-            || ['f_manager','f_oral','f_store'].some(id => { const el = document.getElementById(id); return el && el.value !== ''; });
+        const hasActiveFilters = updateFilterUI(accessible);
         document.getElementById('filterActiveDot').style.display = hasActiveFilters ? 'block' : 'none';
 
         document.getElementById('modalEmpCount').innerText = `Знайдено: ${employees.length}`;

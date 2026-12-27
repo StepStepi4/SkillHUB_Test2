@@ -932,3 +932,13 @@ html.gate-on #academyApp #loginView .login-card, html.gate-on #academyApp #login
 #acadRefreshBtn.rf-fail .rf-ok{opacity:1;transform:scale(1);color:#ef4444}
 #acadRefreshBtn.rf-fail .rf-ok path{d:path("M6 6l12 12M18 6L6 18")}
 body.edu-refreshing #cabinetView>:not(.nav-header){opacity:.5;transition:opacity .2s;pointer-events:none}
+
+/* ===== фільтри команди: чіпси, лічильники ===== */
+.f-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;flex-shrink:0}
+.f-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--text-main);background:var(--text-main);color:var(--card-bg);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.f-chip i{font-style:normal;opacity:.7;font-size:11px}
+.f-chip-all{background:transparent;color:var(--text-muted);border-color:var(--border)}
+.fp-cnt{font-weight:700;opacity:.6;margin-left:2px;font-size:12px}
+#exDrawer .custom-checkbox-wrapper.fp-zero{opacity:.45}
+.fp-selects .fp-field:last-child{grid-column:auto}
+.fp-selects .fp-field:nth-child(odd):last-child{grid-column:1 / -1}
