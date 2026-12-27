@@ -3402,6 +3402,7 @@ window.saveStore = function() {
                 m.descToggleHTML = generateDescToggleHTML(window.findInDb(db.descriptions, m.name), m.code);
                 return generateServiceCardHTML(m, true, false);
             }).join('');
+            if (window.setupCtx.heroFile === 'os-macos') html = '<div class="setup-warn"><b>Увага:</b> Parallels Desktop — це лише інструмент віртуалізації. Після його встановлення на Mac потрібно окремо придбати та встановити ліцензійну Windows (наприклад, Windows 11 Pro для ARM).</div>' + html;
             safeUpdateHTML(container, html);
         } catch(e) { console.error(e); }
     }
