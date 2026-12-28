@@ -931,17 +931,39 @@
         clearTimeout(bugTimer);
         const w = bugWait();
         btn.disabled = w > 0;
-        note.textContent = w > 0 ? 'Дякуємо! Наступне повідомлення зможеш надіслати через ' + fmtWait(w) + '.' : 'Можна надсилати не частіше разу на 5 хв і до 3 разів на годину.';
+        note.textContent = w > 0 ? 'Дякуємо! Наступне повідомлення зможеш надіслати через ' + fmtWait(w) + '.' : '';
         if (w > 0) bugTimer = setTimeout(window.refreshBugBox, 1000);
     };
     // фото до багу: стискаємо до JPEG ≤1280 px (base64 ≲ 600 КБ), щоб швидко йшло через мобільний інтернет
     let bugPhoto = '';
     window.bugClearFile = function () {
         bugPhoto = ''; const f = document.getElementById('bugFile'); if (f) f.value = '';
-        const pv = document.getElementById('bugPrev'), ad = document.getElementById('bugAdd'); if (pv) pv.style.display = 'none'; if (ad) ad.style.display = '';
+        const pv = document.getElementById('bugPrev'), ad = document.getElementById('bugAdd'); if (pv) pv.style.display = 'none'; if (ad) ad.style.display = ''; const pa = document.getElementById('bugPaste'); if (pa) pa.style.display = '';
     };
-    window.bugPickFile = function (inp) {
-        const file = inp.files && inp.files[0], note = document.getElementById('bugNote'); if (!file) return;
+    window.bugPickFile = function (inp) { const f = inp.files && inp.files[0]; if (f) bugUseBlob(f); };
+    // вставка скріншота з буфера обміну: Ctrl/⌘+V або довге натискання «Вставити» в полі; а також кнопка «З буфера»
+    window.bugPasteClipboard = async function () {
+        const note = document.getElementById('bugNote');
+        try {
+            if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('unsupported');
+            const items = await navigator.clipboard.read();
+            for (const it of items) {
+                const t = it.types.find(x => x.indexOf('image/') === 0);
+                if (t) { bugUseBlob(await it.getType(t)); return; }
+            }
+            note.textContent = 'У буфері обміну немає зображення.';
+        } catch (e) {
+            note.textContent = 'Не вдалося прочитати буфер. Утримай палець у полі опису й обери «Вставити», або додай файл.';
+        }
+    };
+    document.addEventListener('paste', e => {
+        const m = document.getElementById('bugModal');
+        if (!m || !m.classList.contains('show')) return;
+        const files = (e.clipboardData && e.clipboardData.files) || [];
+        for (const f of files) if (f.type && f.type.indexOf('image/') === 0) { e.preventDefault(); bugUseBlob(f); return; }
+    });
+    function bugUseBlob(file) {
+        const note = document.getElementById('bugNote'); if (!file) return;
         const img = new Image(), url = URL.createObjectURL(file);
         img.onload = () => {
             try {
@@ -957,7 +979,7 @@
                 if (!out || out.length > 880000) { bugPhoto = ''; note.textContent = 'Фото завелике, спробуй інший скріншот.'; return; }
                 bugPhoto = out;
                 document.getElementById('bugPrevImg').src = 'data:image/jpeg;base64,' + out;
-                document.getElementById('bugPrev').style.display = 'flex'; document.getElementById('bugAdd').style.display = 'none';
+                document.getElementById('bugPrev').style.display = 'flex'; document.getElementById('bugAdd').style.display = 'none'; document.getElementById('bugPaste').style.display = 'none';
             } catch (e) { bugPhoto = ''; note.textContent = 'Не вдалося прочитати фото.'; }
         };
         img.onerror = () => { URL.revokeObjectURL(url); note.textContent = 'Не вдалося прочитати фото.'; };
