@@ -2104,10 +2104,14 @@ window.saveStore = function() {
         };
         const readyHtml = [], waitHtml = [];
         matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
-        const head = (cls, txt, n) => `<div class="rz-sec ${cls}"><span>${txt}</span><b>${n}</b></div>`;
+        const ICO = {
+            ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            wait: '<svg viewBox="0 0 24 24"><path d="M12 2.6c.5 0 1 .3 1.3.8l9 15.6c.6 1-.1 2.3-1.3 2.3H3c-1.2 0-1.9-1.3-1.3-2.3l9-15.6c.3-.5.8-.8 1.3-.8z" fill="currentColor"/><rect x="11" y="9" width="2" height="6" rx="1" fill="#fff"/><circle cx="12" cy="17.7" r="1.2" fill="#fff"/></svg>'
+        };
+        const head = (cls, txt) => `<div class="rz-sec ${cls}">${ICO[cls]}<span>${txt}</span></div>`;
         let html = '';
-        if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки', readyHtml.length) + readyHtml.join('');
-        if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями', waitHtml.length) + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
+        if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
+        if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
         safeUpdateHTML(cont, html);
         if (statsEl) { statsEl.innerHTML = statsHtml; statsEl.style.display = 'flex'; }
     }
