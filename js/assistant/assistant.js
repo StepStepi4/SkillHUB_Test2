@@ -2104,13 +2104,8 @@ window.saveStore = function() {
         };
         const readyHtml = [], waitHtml = [];
         matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
-        const SV = {
-            wh: '<svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6M8 17h8"/></svg>',
-            truck: '<svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>',
-            shop: '<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.7 1.3 2.5 2.7 2.5s2.7-.8 2.7-2.5c0 1.7 1.3 2.5 2.7 2.5S20 10.7 20 9M10 20v-5h4v5"/></svg>',
-            ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
-        };
-        const head = (cls, txt) => `<div class="rz-sec ${cls}"><div class="rz-route"><span class="rz-node">${SV.wh}</span><span class="rz-line"></span><span class="rz-node truck">${SV.truck}</span><span class="rz-line${cls === 'wait' ? ' dash' : ''}"></span><span class="rz-node end${cls === 'wait' ? ' pend' : ''}">${SV.shop}${cls === 'ok' ? `<span class="rz-chk">${SV.ok}</span>` : ''}</span></div><div class="rz-txt">${txt}</div></div>`;
+        const CHK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        const head = (cls, txt) => `<div class="rz-sec ${cls}"><div class="rz-route"><i class="rz-ic wh"></i><div class="rz-trk"><span class="rz-base"></span><span class="rz-fill"></span><span class="rz-tw"><i class="rz-ic truck"></i></span></div><div class="rz-end"><i class="rz-ic shop"></i>${cls === 'ok' ? `<span class="rz-chk">${CHK}</span>` : ''}</div></div><div class="rz-txt">${txt}</div></div>`;
         let html = '';
         if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
         if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';

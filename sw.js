@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-e446a6c2c6';
+const VERSION = 'v-6116258a8b';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -176,6 +176,9 @@ const SHELL = [
   "./assets/icons/ui/password-protection.svg",
   "./assets/icons/ui/refresh-time.svg",
   "./assets/icons/ui/rezerv.svg",
+  "./assets/icons/ui/rz-shop.png",
+  "./assets/icons/ui/rz-truck.png",
+  "./assets/icons/ui/rz-warehouse.png",
   "./assets/icons/ui/search.svg",
   "./assets/icons/ui/settings.svg",
   "./assets/icons/ui/shuffle.svg",
