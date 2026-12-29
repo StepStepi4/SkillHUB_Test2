@@ -380,8 +380,11 @@
     // тарифи сервісу за назвою (укр/рос), ціна товару — з поля пошуку або з вибраного резерву
     window.certCombosFor = function(name) {
         const p = (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0));
-        const n2 = normalizeServiceName(name);
-        const tariffs = (db.tariffs || []).filter(t => normalizeServiceName(t.service) === n2 || (t.serviceRu && normalizeServiceName(t.serviceRu) === n2));
+        const nn = x => normalizeServiceName(String(x || '').replace(/🇺🇦\s*/g, '').replace(/^UA\s+/i, '').replace(/[\u2600-\u27BF\uFE0F]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF]/g, ''));
+        const n2 = nn(name), all = db.tariffs || [];
+        let tariffs = all.filter(t => nn(t.service) === n2 || (t.serviceRu && nn(t.serviceRu) === n2));
+        // назва в пошуку може відрізнятись від назви тарифу (бренд, префікси) — шукаємо за входженням
+        if (!tariffs.length && n2.length >= 6) tariffs = all.filter(t => { const a = nn(t.service), b = t.serviceRu ? nn(t.serviceRu) : ''; return (a && (a.includes(n2) || n2.includes(a))) || (b && (b.includes(n2) || n2.includes(b))); });
         return window.computeCertCombos(tariffs, p);
     };
     window.openCertCombo = function() {
