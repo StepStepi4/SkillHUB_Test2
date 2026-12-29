@@ -2104,11 +2104,9 @@ window.saveStore = function() {
         };
         const readyHtml = [], waitHtml = [];
         matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
-        const ICO = {
-            ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-            wait: '<svg viewBox="0 0 24 24"><path d="M12 2.6c.5 0 1 .3 1.3.8l9 15.6c.6 1-.1 2.3-1.3 2.3H3c-1.2 0-1.9-1.3-1.3-2.3l9-15.6c.3-.5.8-.8 1.3-.8z" fill="currentColor"/><rect x="11" y="9" width="2" height="6" rx="1" fill="#fff"/><circle cx="12" cy="17.7" r="1.2" fill="#fff"/></svg>'
-        };
-        const head = (cls, txt) => `<div class="rz-sec ${cls}">${ICO[cls]}<span>${txt}</span></div>`;
+        const TRUCK = '<svg viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H14v10H2z M15 8h3.6c.5 0 .9.2 1.2.6l2 2.6c.1.2.2.4.2.6V15h-7z" fill="#fff"/><circle cx="7" cy="16.5" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.4"/><circle cx="17.5" cy="16.5" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.4"/></svg>';
+        const CHECK = '<svg class="ck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#22a85a"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const head = (cls, txt) => `<div class="rz-sec ${cls}"><span>${txt}</span><div class="rz-track"><i class="ln"></i>${cls === 'ok' ? '<i class="fl" style="width:calc(100% - 10px)"></i>' : '<i class="fl"></i>'}<i class="pt s"></i>${cls === 'ok' ? '' : '<i class="pt e"></i>'}<i class="tk">${TRUCK}</i>${cls === 'ok' ? CHECK : ''}</div></div>`;
         let html = '';
         if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
         if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
