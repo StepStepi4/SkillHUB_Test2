@@ -2942,8 +2942,8 @@ window.saveStore = function() {
             else if (document.querySelector('#rezervItemModal.show')) window.updateRezervResults();
             else window.updateSetupResults();
         } else {
-            if (isPackage || document.querySelector('#rezervItemModal.show')) {
-                // у «Резервах» картка сервісу відкривається так само, як у пошуку: фото, ціна, опис
+            if (true) {
+                // і в «Пошуку», і в «Резервах» картка сервісу відкривається однаково: фото, ціна, опис, об'єднання
                 window.openModal(name, code, priceLabel, discount);
             } else {
                 let toggle = e.currentTarget.querySelector('.desc-toggle-wrapper');
