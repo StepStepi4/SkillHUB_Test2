@@ -2105,7 +2105,7 @@ window.saveStore = function() {
         const readyHtml = [], waitHtml = [];
         matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
         const CHK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-        const head = (cls, txt) => `<div class="rz-sec ${cls}"><div class="rz-route"><i class="rz-ic wh"></i><div class="rz-trk"><span class="rz-base"></span><span class="rz-fill"></span><span class="rz-tw"><i class="rz-ic truck"></i></span></div><div class="rz-end"><i class="rz-ic shop"></i>${cls === 'ok' ? `<span class="rz-chk">${CHK}</span>` : ''}</div></div><div class="rz-txt">${txt}</div></div>`;
+        const head = (cls, txt) => `<div class="rz-sec ${cls}"><div class="rz-route"><i class="rz-ic wh"></i><div class="rz-trk"><span class="rz-base"></span><span class="rz-fill"></span><span class="rz-tw"><span class="rz-truck"><i class="rz-ic body"></i><i class="rz-wl a"></i><i class="rz-wl b"></i></span></span></div><div class="rz-end"><i class="rz-ic shop"></i>${cls === 'ok' ? `<span class="rz-chk">${CHK}</span>` : ''}</div></div><div class="rz-txt">${txt}</div></div>`;
         let html = '';
         if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
         if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
