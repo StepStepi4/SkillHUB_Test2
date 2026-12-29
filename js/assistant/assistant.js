@@ -1997,7 +1997,7 @@ window.saveStore = function() {
         matches.forEach(r => { const q = r.pcs != null ? r.pcs : Math.max(1, parseInt(r.qty, 10) || 1); statPcs += q; statSum += r.sum != null ? r.sum : (r.price || 0) * q; });
         const statsHtml = `<span>📦 <b>${statPcs.toLocaleString('uk-UA')}</b> шт.</span>`;
 
-        let html = matches.map(r => {
+        const parts = matches.map(r => {
             let shortName = r.name.replace(/^(Телевізор|Ноутбук|Смартфон|Мобільний телефон|Планшет|Холодильник|Пральна машина|Мікрохвильова піч|Кавомашина|Пилосос)\s*/i, '');
 
             let snMatchList = shortName.match(/^\[Уцінка:\s*([^\]]+)\]/i);
@@ -2095,7 +2095,19 @@ window.saveStore = function() {
                     ${delivHtml}
                 </div>
             </div>`;
-        }).join('');
+        });
+        // розділяємо: «зелені» (видача сьогодні або раніше / дата не вказана) і «червоні» (видача пізніше) — у кожній групі ціна за спаданням
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const waitFlag = r => {
+            const dm = r.deliv ? String(r.deliv).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/) : null;
+            return !!(dm && new Date(+dm[3], +dm[2] - 1, +dm[1]) > t0);
+        };
+        const readyHtml = [], waitHtml = [];
+        matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
+        const head = (cls, txt) => `<div class="rz-sec ${cls}"><span>${txt}</span></div>`;
+        let html = '';
+        if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
+        if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
         safeUpdateHTML(cont, html);
         if (statsEl) { statsEl.innerHTML = statsHtml; statsEl.style.display = 'flex'; }
     }
