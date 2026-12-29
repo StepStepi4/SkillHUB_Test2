@@ -378,15 +378,20 @@
         return out;
     };
     // тарифи сервісу за назвою (укр/рос), ціна товару — з поля пошуку або з вибраного резерву
-    window.certCombosFor = function(name) {
+    window.certTariffsFor = function(name) {
         const p = (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0));
         const nn = x => normalizeServiceName(String(x || '').replace(/🇺🇦\s*/g, '').replace(/^UA\s+/i, '').replace(/[\u2600-\u27BF\uFE0F]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF]/g, ''));
         const n2 = nn(name), all = db.tariffs || [];
         let tariffs = all.filter(t => nn(t.service) === n2 || (t.serviceRu && nn(t.serviceRu) === n2));
         // назва в пошуку може відрізнятись від назви тарифу (бренд, префікси) — шукаємо за входженням
         if (!tariffs.length && n2.length >= 6) tariffs = all.filter(t => { const a = nn(t.service), b = t.serviceRu ? nn(t.serviceRu) : ''; return (a && (a.includes(n2) || n2.includes(a))) || (b && (b.includes(n2) || n2.includes(b))); });
-        return window.computeCertCombos(tariffs, p);
+        return tariffs;
     };
+    window.certCombosFor = function(name) {
+        const p = (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0));
+        return window.computeCertCombos(window.certTariffsFor(name), p);
+    };
+
     window.openCertCombo = function() {
         const name = window._certName || '';
         const p = (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0));
@@ -424,7 +429,7 @@
                     <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);"><span>Сума діапазонів:</span><span style="font-weight:700;color:var(--text-main);">${c.sum.toLocaleString('uk-UA')} ₴</span></div>
                     <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;"><span>Загальна вартість:</span><span style="color:var(--primary);font-size:16px;">${total.toLocaleString('uk-UA')} ₴</span></div>
                 </div></div>`;
-        }).join('') : `<div style="text-align:center;color:var(--text-muted);padding:20px 0;">Для цієї суми об'єднання не потрібне або неможливе.</div>`);
+        }).join('') : `<div style="text-align:center;color:var(--text-muted);padding:20px 0;">Для цієї суми об'єднання неможливе: потрібно більше 4 сертифікатів, або один сертифікат уже покриває вартість.</div>`);
         window.openModalBase('certComboModal');
     };
     document.addEventListener('keydown', e => {
@@ -460,7 +465,7 @@
                 // кнопка розрахунку об'єднання сертифікатів (сам розрахунок — window.computeCertCombos, вікно — window.openCertCombo)
                 let comboHtml = "";
                 window._certName = name;
-                if (window.certCombosFor(name).length) {
+                if (window.certTariffsFor(name).length && (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0)) > 0) {
                     comboHtml = `
                         <div style="margin-top: 24px; padding-top: 16px; border-top: 1px dashed var(--border);">
                             <button class="btn" style="background: var(--primary-light); color: var(--rozetka-green-dark); font-weight: 700; width: 100%; border: 1px dashed var(--primary);" onclick="window.openCertCombo()">
