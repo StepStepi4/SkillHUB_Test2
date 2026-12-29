@@ -2104,9 +2104,13 @@ window.saveStore = function() {
         };
         const readyHtml = [], waitHtml = [];
         matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
-        const TRUCK = '<svg viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H14v10H2z M15 8h3.6c.5 0 .9.2 1.2.6l2 2.6c.1.2.2.4.2.6V15h-7z" fill="#fff"/><circle cx="7" cy="16.5" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.4"/><circle cx="17.5" cy="16.5" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.4"/></svg>';
-        const CHECK = '<svg class="ck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#22a85a"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        const head = (cls, txt) => `<div class="rz-sec ${cls}"><span>${txt}</span><div class="rz-track"><i class="ln"></i>${cls === 'ok' ? '<i class="fl" style="width:calc(100% - 10px)"></i>' : '<i class="fl"></i>'}<i class="pt s"></i>${cls === 'ok' ? '' : '<i class="pt e"></i>'}<i class="tk">${TRUCK}</i>${cls === 'ok' ? CHECK : ''}</div></div>`;
+        const SV = {
+            wh: '<svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6M8 17h8"/></svg>',
+            truck: '<svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>',
+            shop: '<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.7 1.3 2.5 2.7 2.5s2.7-.8 2.7-2.5c0 1.7 1.3 2.5 2.7 2.5S20 10.7 20 9M10 20v-5h4v5"/></svg>',
+            ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+        };
+        const head = (cls, txt) => `<div class="rz-sec ${cls}"><div class="rz-route"><span class="rz-node">${SV.wh}</span><span class="rz-line"></span><span class="rz-node truck">${SV.truck}</span><span class="rz-line${cls === 'wait' ? ' dash' : ''}"></span><span class="rz-node end${cls === 'wait' ? ' pend' : ''}">${SV.shop}${cls === 'ok' ? `<span class="rz-chk">${SV.ok}</span>` : ''}</span></div><div class="rz-txt">${txt}</div></div>`;
         let html = '';
         if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
         if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
