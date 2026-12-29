@@ -348,6 +348,86 @@
         return `<span class="sc-thumb${src.indexOf('assets/group/') === 0 ? ' grp' : ''}"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.sc-thumb').remove()"></span>`;
     };
 
+
+    // ===== Об'єднання сертифікатів: алгоритм =====
+    // Підбирає з діапазонів тарифів сервісу комбінації (до 4 сертифікатів), сума максимумів яких покриває суму товару p.
+    // Найкращі — з мінімальним перебором суми, за рівної суми — з меншою кількістю сертифікатів. Повертає до 2 варіантів.
+    window.computeCertCombos = function(tariffs, p) {
+        if (!(p > 0)) return [];
+        const seenMax = new Set();
+        const valid = tariffs.filter(t => t.maxPrice > 0 && t.maxPrice < p)
+            .sort((a, b) => b.maxPrice - a.maxPrice)
+            .filter(t => !seenMax.has(t.maxPrice) && seenMax.add(t.maxPrice));
+        const all = [];
+        (function find(start, cur, sum) {
+            if (sum >= p) { all.push({ combo: cur.slice(), sum }); return; }
+            if (cur.length >= 4) return;
+            for (let i = start; i < valid.length; i++) {
+                cur.push(valid[i]);
+                find(i, cur, sum + valid[i].maxPrice);
+                cur.pop();
+            }
+        })(0, [], 0);
+        all.sort((x, y) => (x.sum - p) - (y.sum - p) || x.combo.length - y.combo.length);
+        const out = [], seen = new Set();
+        for (const c of all) {
+            const sig = c.combo.map(t => t.maxPrice).sort((x, y) => x - y).join('-');
+            if (!seen.has(sig)) { seen.add(sig); out.push(c); }
+            if (out.length >= 2) break;
+        }
+        return out;
+    };
+    // тарифи сервісу за назвою (укр/рос), ціна товару — з поля пошуку або з вибраного резерву
+    window.certCombosFor = function(name) {
+        const p = (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0));
+        const n2 = normalizeServiceName(name);
+        const tariffs = (db.tariffs || []).filter(t => normalizeServiceName(t.service) === n2 || (t.serviceRu && normalizeServiceName(t.serviceRu) === n2));
+        return window.computeCertCombos(tariffs, p);
+    };
+    window.openCertCombo = function() {
+        const name = window._certName || '';
+        const p = (window.currentDevicePrice || (window.modalDevicePrice ? window.modalDevicePrice() : 0));
+        const combos = window.certCombosFor(name);
+        const word = n => (n >= 2 && n <= 4) ? 'сертифікати' : 'сертифікатів';
+        const box = document.getElementById('certComboBody');
+        if (!box) return;
+        box.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--text-muted);font-weight:600;margin-bottom:16px;">Об'єднання для ${p.toLocaleString('uk-UA')} ₴</div>` + (combos.length ? combos.map((c, vIdx) => {
+            let total = 0;
+            const items = c.combo.map(t => {
+                const minP = t.minPrice || 0, maxP = t.maxPrice || 0;
+                const clean = String(t.service).replace(/^\[.*?\]\s*/, '').trim();
+                const br = (String(t.service).match(/^\[(.*?)\]/) || [])[1] || '';
+                let disp = br ? `[${br}]${clean}` : clean;
+                if (!disp.includes(String(maxP))) disp += ` (${minP.toLocaleString('uk-UA')} -${maxP.toLocaleString('uk-UA')})`;
+                let priceStr = '';
+                if (t.cost) {
+                    const cs = String(t.cost).trim();
+                    const num = cs.includes('%') ? Math.round(maxP * parseFloat(cs.replace(',', '.')) / 100) : parseFloat(cs.replace(/\s+/g, '').replace(',', '.'));
+                    if (!isNaN(num)) { total += num; priceStr = num.toLocaleString('uk-UA') + ' ₴'; } else priceStr = cs;
+                }
+                return `<div style="margin-bottom:8px;background:var(--card-bg);border-radius:10px;padding:12px;border:1px solid var(--border);">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:10px;">
+                        <div style="font-size:13px;font-weight:700;color:var(--text-main);line-height:1.3;">${window.escapeHTML(disp)}</div>
+                        <div style="font-size:14px;font-weight:700;color:var(--primary);white-space:nowrap;">${priceStr}</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(0,0,0,.05);padding-top:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Код товару:</span>
+                        <span style="font-size:15px;font-weight:700;color:var(--text-main);cursor:pointer;" onclick="window.copyCode(event, this, '${t.code}')">${t.code} <span class="copy-ico">${window.renderIcon('📋')}</span></span>
+                    </div></div>`;
+            }).join('');
+            return `<div style="margin-bottom:20px;">
+                <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px;letter-spacing:.5px;text-align:center;">Варіант ${vIdx + 1} (${c.combo.length} ${word(c.combo.length)})</div>${items}
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;background:var(--card-bg);padding:12px;border-radius:10px;border:1px solid var(--primary-light);">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);"><span>Сума діапазонів:</span><span style="font-weight:700;color:var(--text-main);">${c.sum.toLocaleString('uk-UA')} ₴</span></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;"><span>Загальна вартість:</span><span style="color:var(--primary);font-size:16px;">${total.toLocaleString('uk-UA')} ₴</span></div>
+                </div></div>`;
+        }).join('') : `<div style="text-align:center;color:var(--text-muted);padding:20px 0;">Для цієї суми об'єднання не потрібне або неможливе.</div>`);
+        window.openModalBase('certComboModal');
+    };
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { const m = document.getElementById('certComboModal'); if (m && m.classList.contains('show')) window.closeModalBase('certComboModal'); }
+    });
+
     window.openModalBase = function(modalId, name = "", code = "", priceLabel = "", discount = "") {
         try {
             if (name && modalId === 'descModal') {
@@ -374,134 +454,16 @@
 
                 const raw = window.findInDb(db.descriptions, name) || "";
 
-                let p = window.currentDevicePrice || parseFloat(document.getElementById('devicePrice').value) || 0;
+                // кнопка розрахунку об'єднання сертифікатів (сам розрахунок — window.computeCertCombos, вікно — window.openCertCombo)
                 let comboHtml = "";
-
-                if (p > 0) {
-                    let tariffs = db.tariffs.filter(t => {
-                        let n1 = normalizeServiceName(t.service);
-                        let n2 = normalizeServiceName(name);
-                        return n1 === n2 || (t.serviceRu && normalizeServiceName(t.serviceRu) === n2);
-                    });
-
-                    let validTariffs = tariffs.filter(t => t.maxPrice > 0 && t.maxPrice < p).sort((a,b) => b.maxPrice - a.maxPrice);
-                    let allCombos = [];
-
-                    function findCombos(startIndex, currentCombo, currentSum) {
-                        if (currentSum >= p) {
-                            allCombos.push({ combo: [...currentCombo], sum: currentSum });
-                            return;
-                        }
-                        if (currentCombo.length >= 4) return;
-
-                        for (let i = startIndex; i < validTariffs.length; i++) {
-                            currentCombo.push(validTariffs[i]);
-                            findCombos(i, currentCombo, currentSum + validTariffs[i].maxPrice);
-                            currentCombo.pop();
-                        }
-                    }
-                    findCombos(0, [], 0);
-
-                    allCombos.sort((a, b) => {
-                        let diffA = a.sum - p;
-                        let diffB = b.sum - p;
-                        if (diffA !== diffB) return diffA - diffB;
-                        return a.combo.length - b.combo.length;
-                    });
-
-                    let uniqueCombos = [];
-                    let seenSignatures = new Set();
-                    for (let c of allCombos) {
-                        let sig = c.combo.map(t => t.maxPrice).sort((x, y) => x - y).join('-');
-                        if (!seenSignatures.has(sig)) {
-                            seenSignatures.add(sig);
-                            uniqueCombos.push(c);
-                        }
-                    }
-
-                    let topCombos = uniqueCombos.slice(0, 2);
-
-                    if (topCombos.length > 0) {
-                        let comboVariantsHtml = topCombos.map((comboObj, vIdx) => {
-                            let totalComboPrice = 0;
-
-                            let comboItemsHtml = comboObj.combo.map(t => {
-                                let minP = t.minPrice || 0;
-                                let maxP = t.maxPrice || 0;
-                                let tName = t.service;
-
-                                let cleanName = tName.replace(/^\[.*?\]\s*/, '').trim();
-                                let brandMatch = tName.match(/^\[(.*?)\]/);
-                                let brand = brandMatch ? brandMatch[1] : "";
-                                let displayName = brand ? `[${brand}]${cleanName}` : cleanName;
-
-                                if (!displayName.includes(maxP.toString())) {
-                                    displayName += ` (${minP.toLocaleString('uk-UA')} -${maxP.toLocaleString('uk-UA')})`;
-                                }
-
-                                let tPriceStr = "";
-                                let tPriceNum = 0;
-                                if (t.cost) {
-                                    let cStr = String(t.cost).trim();
-                                    if (cStr.includes('%')) {
-                                        tPriceNum = Math.round(maxP * parseFloat(cStr.replace(',', '.'))/100);
-                                    } else {
-                                        tPriceNum = parseFloat(cStr.replace(/\s+/g, '').replace(',', '.'));
-                                    }
-                                    if (!isNaN(tPriceNum)) {
-                                        totalComboPrice += tPriceNum;
-                                        tPriceStr = tPriceNum.toLocaleString('uk-UA') + " ₴";
-                                    } else {
-                                        tPriceStr = cStr;
-                                    }
-                                }
-
-                                return `
-                                <div style="margin-bottom: 8px; background: var(--card-bg); border-radius: 8px; padding: 12px; border: 1px solid var(--border);">
-                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 10px;">
-                                        <div style="font-size: 13px; font-weight: 700; color: var(--text-main); line-height: 1.3;">${displayName}</div>
-                                        <div style="font-size: 14px; font-weight: 700; color: var(--primary); white-space: nowrap;">${tPriceStr}</div>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 8px;">
-                                        <span style="font-size: 12px; color: var(--text-muted);">Код товару:</span>
-                                        <span style="font-size: 15px; font-weight: 700; color: var(--text-main); cursor: pointer;" onclick="window.copyCode(event, this, '${t.code}')">${t.code} <span class="copy-ico">${window.renderIcon('📋')}</span></span>
-                                    </div>
-                                </div>
-                                `;
-                            }).join('');
-
-                            let sumHtml = comboObj.sum.toLocaleString('uk-UA');
-                            let certCount = comboObj.combo.length;
-                            let certWord = (certCount >= 2 && certCount <= 4) ? "сертифікати" : "сертифікатів";
-                            let variantTitle = `Варіант ${vIdx + 1} (${certCount}${certWord})`;
-
-                            return `
-                            <div style="margin-bottom: 20px;">
-                                <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; text-align: center;">${variantTitle}</div>${comboItemsHtml}
-                                <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px; background: var(--card-bg); padding: 12px; border-radius: 8px; border: 1px solid var(--primary-light);">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted);">
-                                        <span>Сума діапазонів:</span>
-                                        <span style="font-weight:700; color:var(--text-main);">${sumHtml} ₴</span>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700;">
-                                        <span>Загальна вартість:</span>
-                                        <span style="color:var(--primary); font-size: 16px;">${totalComboPrice.toLocaleString('uk-UA')} ₴</span>
-                                    </div>
-                                </div>
-                            </div>`;
-                        }).join('');
-
-                        comboHtml = `
-                            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px dashed var(--border);">
-                                <button class="btn" style="background: var(--primary-light); color: var(--rozetka-green-dark); font-weight: 700; width: 100%; border: 1px dashed var(--primary);" onclick="this.nextElementSibling.style.display='block'; this.style.display='none';">
-                                    🧩 Об'єднати сертифікати
-                                </button>
-                                <div style="display: none; background: var(--input-bg); padding: 16px; border-radius: 12px; border: 1px solid var(--border); animation: fade 0.2s ease;">
-                                    <div style="text-align:center; font-size:13px; color:var(--text-muted); font-weight:600; margin-bottom:16px;">Об'єднання для ${p.toLocaleString('uk-UA')} ₴</div>${comboVariantsHtml}
-                                </div>
-                            </div>
-                        `;
-                    }
+                window._certName = name;
+                if (window.certCombosFor(name).length) {
+                    comboHtml = `
+                        <div style="margin-top: 24px; padding-top: 16px; border-top: 1px dashed var(--border);">
+                            <button class="btn" style="background: var(--primary-light); color: var(--rozetka-green-dark); font-weight: 700; width: 100%; border: 1px dashed var(--primary);" onclick="window.openCertCombo()">
+                                🧩 Об'єднати сертифікати
+                            </button>
+                        </div>`;
                 }
 
                 document.getElementById('modalBody').innerHTML = window.serviceHeroHTML(name, title) + generateDescToggleHTML(raw, code).replace('display: none;', 'display: block;').replace('Детальніше', 'Опис сервісу') + comboHtml;
@@ -1095,7 +1057,7 @@
     };
 
     function checkOpenModals() {
-        const modals = ['descModal', 'compareModal', 'rezervItemModal', 'galleryModal', 'sellerModal', 'certManualModal', 'ratingModal', 'klochCalcModal', 'favSelectModal', 'favQuickMenuModal', 'updateProgressModal', 'newsModal', 'feedbackModal', 'voteModal'];
+        const modals = ['descModal', 'compareModal', 'rezervItemModal', 'galleryModal', 'sellerModal', 'certManualModal', 'certComboModal', 'ratingModal', 'klochCalcModal', 'favSelectModal', 'favQuickMenuModal', 'updateProgressModal', 'newsModal', 'feedbackModal', 'voteModal'];
         for (let id of modals) {
             let el = document.getElementById(id);
             if (el && el.classList.contains('show')) return true;

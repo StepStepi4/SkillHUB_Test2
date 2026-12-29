@@ -375,6 +375,7 @@
         #sellerModal { z-index: 100020; }
         #descModal { z-index: 100030; }
         #certManualModal { z-index: 100035; }
+        #certComboModal { z-index: 100036; }
         #compareModal { z-index: 100040; }
         #ratingModal { z-index: 100045; }
         #klochCalcModal { z-index: 100050; }

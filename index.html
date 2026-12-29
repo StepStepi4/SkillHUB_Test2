@@ -685,6 +685,17 @@
     </div>
 </div>
 
+<div id="certComboModal" class="modal" onclick="if(event.target===this)window.closeModalBase('certComboModal')">
+    <div class="modal-content" style="max-height: 90vh;">
+        <div class="modal-header">
+            <div class="modal-title" style="width: 100%;">🧩 Об'єднання сертифікатів</div>
+            <button class="modal-close" onclick="window.closeModalBase('certComboModal')"></button>
+        </div>
+        <div class="modal-body" id="certComboBody"></div>
+        <button class="btn btn-primary" onclick="window.closeModalBase('certComboModal')">Зрозуміло</button>
+    </div>
+</div>
+
 <div id="certManualModal" class="modal">
     <div class="modal-content" style="max-height: 90vh;">
         <div class="modal-header">

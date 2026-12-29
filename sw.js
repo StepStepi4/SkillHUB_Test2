@@ -1,6 +1,6 @@
 // SkillHUB Assistant - Service Worker (offline-first)
 // ВАЖЛИВО: при кожному релізі міняйте VERSION - тоді всі пристрої підтягнуть нові файли.
-const VERSION = 'v-321f8a3987';
+const VERSION = 'v-e1a9cb5fff';
 // Кеші прив'язані до шляху (репозиторію) застосунку: кілька застосунків на одному github.io не стирають кеші одне одного
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : self.location.href);
 const REPO_KEY = (SCOPE_URL.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase()) || 'root';
@@ -186,6 +186,7 @@ const SHELL = [
   "./assets/icons/ui/shuffle.svg",
   "./assets/icons/ui/ukraine.svg",
   "./assets/icons/ui/whats-new.svg",
+  "./assets/service/Card_Rozetka.webp",
   "./assets/service/Montazh_VPT.webp",
   "./assets/service/Nalashtuvannja.webp",
   "./assets/service/Office_2024_Home%20i%20Busines.webp",
@@ -193,6 +194,7 @@ const SHELL = [
   "./assets/service/Parallel_Desktop.webp",
   "./assets/service/Parallel_Desktop_26.webp",
   "./assets/service/Perevirka_na_bp.webp",
+  "./assets/service/Smart.webp",
   "./assets/service/ekta_gar_povn_zakhystu.webp",
   "./assets/service/ekta_kataisya_ta_ne_pereimaisya.webp",
   "./assets/service/ekta_prostuy_obmin_bez_remontu.webp",
@@ -214,6 +216,7 @@ const SHELL = [
   "./assets/service/office_365_personal.webp",
   "./assets/service/parallel_desktop.webp",
   "./assets/service/parallel_desktop_Pro.webp",
+  "./assets/service/riznitsia_mizh_win.webp",
   "./assets/service/supp_bez%20mezh.webp",
   "./assets/service/supp_bumerang.webp",
   "./assets/service/supp_podovzh_gar.webp",
