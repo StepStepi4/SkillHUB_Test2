@@ -2104,10 +2104,10 @@ window.saveStore = function() {
         };
         const readyHtml = [], waitHtml = [];
         matches.forEach((r, i) => (waitFlag(r) ? waitHtml : readyHtml).push(parts[i]));
-        const head = (cls, txt) => `<div class="rz-sec ${cls}"><span>${txt}</span></div>`;
+        const head = (cls, txt, n) => `<div class="rz-sec ${cls}"><span>${txt}</span><b>${n}</b></div>`;
         let html = '';
-        if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки') + readyHtml.join('');
-        if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями') + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
+        if (readyHtml.length) html += head('ok', 'Сьогоднішні видачі і залишки', readyHtml.length) + readyHtml.join('');
+        if (waitHtml.length) html += head('wait', 'Очікується поставка найближчими днями', waitHtml.length) + waitHtml.join('') + '<div class="rz-note">Є вірогідність товару в наявності з датою видачі на завтра або пізніше</div>';
         safeUpdateHTML(cont, html);
         if (statsEl) { statsEl.innerHTML = statsHtml; statsEl.style.display = 'flex'; }
     }

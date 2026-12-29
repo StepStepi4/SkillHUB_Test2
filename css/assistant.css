@@ -1018,11 +1018,14 @@ body { position:relative; }
 .setup-warn{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:var(--text-main);font-size:13.5px;line-height:1.45}
 
 /* Резерви: групи за датою видачі */
-.rz-sec{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
-.rz-sec:first-child{margin-top:4px}
-.rz-sec::before,.rz-sec::after{content:"";height:2px;border-radius:2px;flex:1;background:currentColor;opacity:.55}
-.rz-sec span{flex:0 1 auto;text-align:center;line-height:1.25}
-.rz-sec.ok{color:#1a8d4b}
-.rz-sec.wait{color:var(--danger)}
-[data-theme="dark"] .rz-sec.ok{color:#4fd18a}
+.rz-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 12px;padding:11px 14px;border-radius:14px;border:1.5px solid currentColor;border-left-width:6px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;line-height:1.25}
+.rz-sec:first-child{margin-top:6px}
+.rz-sec span{flex:1 1 auto}
+.rz-sec b{flex:0 0 auto;min-width:26px;text-align:center;padding:3px 8px;border-radius:999px;font-size:12px;color:#fff}
+.rz-sec.ok{color:#1a8d4b;background:#e6f6ec}
+.rz-sec.ok b{background:#1a8d4b}
+.rz-sec.wait{color:var(--danger);background:var(--danger-bg)}
+.rz-sec.wait b{background:var(--danger)}
+[data-theme="dark"] .rz-sec.ok{color:#4fd18a;background:#12301f}
+[data-theme="dark"] .rz-sec.ok b{background:#22a85a}
 .rz-note{margin:12px 4px 4px;font-size:12px;line-height:1.4;color:var(--text-muted);text-align:center}
