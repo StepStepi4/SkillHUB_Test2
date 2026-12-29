@@ -1039,7 +1039,7 @@ body { position:relative; }
 .rz-sec.wait{--rz-back:transparent}
 [data-theme="dark"] .rz-sec.ok{--rz-back:#10302a}
 .rz-end{position:relative;flex:0 0 auto;display:flex}
-.rz-trk{position:relative;flex:1 1 auto;height:100%;margin:0 6px}
+.rz-trk{position:relative;top:9px;flex:1 1 auto;height:100%;margin:0 6px}
 .rz-base,.rz-fill{position:absolute;left:0;top:50%;margin-top:-1px;height:0;border-top:2.5px solid var(--rz-c);border-radius:2px}
 .rz-base{right:0}
 .rz-sec.wait .rz-base{border-top:0;height:2.5px;margin-top:-1.25px;background:repeating-linear-gradient(90deg,var(--rz-c) 0 7px,transparent 7px 12px);opacity:.7}
