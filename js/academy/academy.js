@@ -327,20 +327,28 @@
     let pendingLogin = null;      // { login, pass, persist } - офлайн-вхід, дозавершимо коли з'явиться мережа
     const sess = { inFlight: false };
 
+    // резервна копія входу в cookie (на рік): якщо система очистила localStorage, сесія відновиться
+    function bakSet(a) { try { document.cookie = 'skillhub_auth_bak=' + encodeURIComponent(JSON.stringify({ login: a.login, token: a.token })) + ';max-age=31536000;path=/;SameSite=Lax'; } catch (e) {} }
+    function bakGet() { try { const m = document.cookie.match(/(?:^|;\s*)skillhub_auth_bak=([^;]+)/); if (m) { const o = JSON.parse(decodeURIComponent(m[1])); if (o && o.login && o.token) return o; } } catch (e) {} return null; }
+    function bakClear() { try { document.cookie = 'skillhub_auth_bak=;max-age=0;path=/'; } catch (e) {} }
     function readAuth() {
         for (const st of [localStorage, sessionStorage]) {
             try { const v = st.getItem(AUTH_KEY); if (v) { const o = JSON.parse(v); if (o && o.login && o.token) return { login: o.login, token: o.token }; } } catch (e) {}
         }
+        const b = bakGet();
+        if (b) { try { localStorage.setItem(AUTH_KEY, JSON.stringify({ login: b.login, token: b.token })); } catch (e) {} return { login: b.login, token: b.token }; }
         return null;
     }
     function clearAuthStore() {
         try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
         try { sessionStorage.removeItem(AUTH_KEY); } catch (e) {}
+        bakClear();
         auth = null;
     }
     function writeAuth(a, persist) {
         clearAuthStore();
         try { (persist ? localStorage : sessionStorage).setItem(AUTH_KEY, JSON.stringify({ login: a.login, token: a.token })); } catch (e) {}
+        if (persist) bakSet(a);
         auth = { login: a.login, token: a.token };
     }
     function lowLogin(x) { return String(x || '').trim().toLowerCase(); }
@@ -388,7 +396,8 @@
     function handleAuthLost(code) {
         if (!currentUser && !auth) return;
         if (code === 'session_replaced') logout(true, false);
-        else logout(false, false, 'expired');
+        else if (code === 'auth_required') logout(false, false, 'expired');
+        // інші коди (busy тощо) - тимчасові збої сервера, сесію не скидаємо
     }
 
     // Швидка перевірка (кілька байт) для старту тесту, повернення у вкладку, відновлення мережі
@@ -400,7 +409,14 @@
         try {
             const r = await apiPost(authBody({ action: 'check_session' }), maxWaitMs);
             sess.inFlight = false;
-            if (r && r.valid === false) { handleAuthLost(r.code); return false; }
+            if (r && r.valid === false) {
+                if (r.code === 'auth_required' && !checkSessionNow._retried) {   // подвійна перевірка: разовий збій не повинен розлогінювати
+                    checkSessionNow._retried = true;
+                    setTimeout(() => { checkSessionNow._retried = false; checkSessionNow(maxWaitMs); }, 4000);
+                    return true;
+                }
+                handleAuthLost(r.code); return false;
+            }
         } catch (e) { sess.inFlight = false; }
         return true;
     }

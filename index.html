@@ -22,7 +22,7 @@
     <script>
         // Немає авторизації (перший запуск / скидання) -> стартовий екран входу поверх усього застосунку
         try {
-            var hasAuth = localStorage.getItem('skillhub_auth') || sessionStorage.getItem('skillhub_auth');
+            var hasAuth = localStorage.getItem('skillhub_auth') || sessionStorage.getItem('skillhub_auth') || /skillhub_auth_bak=/.test(document.cookie);
             if (!hasAuth) document.documentElement.classList.add('gate-on');
         } catch (e) {}
         // АВАРІЙНА СТРАХОВКА: екран входу ніколи не лишиться «білим». Якщо за кілька секунд він не зʼявився - примусово
